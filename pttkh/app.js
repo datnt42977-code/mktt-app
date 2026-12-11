@@ -17,7 +17,7 @@
     'Phụ gia chống thấm B6|70.000',
     'Phụ gia chống thấm B8|80.000',
     'Phụ gia chống thấm B10|100.000',
-    'Xe Nước|700.000',
+    'Xe Nước|1.000.000',
     'Đá Xanh|200.000',
     'Đá Mi|50.000',
     'Tăng/giảm một cấp độ mác|50.000',
