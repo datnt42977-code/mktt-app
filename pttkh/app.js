@@ -32,8 +32,8 @@
   const digits = (s) => String(s || '').replace(/\D/g, '');
   const money = (s) => { const n = parseInt(digits(s)); return n ? n.toLocaleString('vi-VN') : ''; };
   // Ghi chú = Giá công nợ − Giá xuất HĐ (chênh lệch). Rỗng nếu thiếu 1 trong 2 giá.
-  const diffCN = (cn, hd) => { if (!digits(cn) || !digits(hd)) return ''; const d = (parseInt(digits(cn)) || 0) - (parseInt(digits(hd)) || 0); return d.toLocaleString('vi-VN'); };
-  // Đơn giá chiết khấu dòng 1 = giá trị ô Ghi chú (Giá công nợ − Giá xuất HĐ) của dòng mác đầu tiên có đủ giá
+  const diffCN = (cn, hd) => { if (!digits(cn) || !digits(hd)) return ''; const d = (parseInt(digits(hd)) || 0) - (parseInt(digits(cn)) || 0);  /* xuất HĐ − công nợ */ return d.toLocaleString('vi-VN'); };
+  // Đơn giá chiết khấu dòng 1 = giá trị ô Ghi chú (Giá xuất HĐ − Giá công nợ) của dòng mác đầu tiên có đủ giá
   const ckAuto = (p) => { const m = ((p || STATE).mac || []).find(x => digits(x.cn) && digits(x.hd)); return m ? diffCN(m.cn, m.hd) : ''; };
   const TEXT_IDS = ['ma_kh', 'cong_trinh', 'kh', 'dia_chi', 'mst', 'nguoi_dd', 'nguoi_lh', 'culy_di', 'culy_ve', 'kl_dk', 'tt_ht', 'tt_th', 'tt_hm', 'hd_ten', 'hd_mst', 'hd_email', 'hd_diachi', 'ykien', 'sign_nvkd'];
 
@@ -59,7 +59,7 @@
       <td><input data-t="mac" data-i="${i}" data-f="s" value="${esc(m.s)}" style="width:54px"></td>
       <td><input data-t="mac" data-i="${i}" data-f="cn" value="${esc(m.cn)}" inputmode="numeric" placeholder="0"></td>
       <td><input data-t="mac" data-i="${i}" data-f="hd" value="${esc(m.hd)}" inputmode="numeric" placeholder="0"></td>
-      <td><input class="l" data-t="mac" data-i="${i}" data-f="gc" data-gci="${i}" value="${esc(m.gc)}" placeholder="${diffCN(m.cn, m.hd) || 'Ghi chú'}" title="Để trống = tự tính chênh lệch (công nợ − xuất HĐ)"></td>
+      <td><input class="l" data-t="mac" data-i="${i}" data-f="gc" data-gci="${i}" value="${esc(m.gc)}" placeholder="${diffCN(m.cn, m.hd) || 'Ghi chú'}" title="Để trống = tự tính chênh lệch (xuất HĐ − công nợ)"></td>
       <td>${STATE.mac.length > 1 ? `<span class="del" data-del="mac" data-i="${i}">✕</span>` : ''}</td>
     </tr>`).join('');
   }
@@ -276,7 +276,7 @@
   const VAT = () => (window.PttkhBulk && window.PttkhBulk.VAT_DEFAULT) || 'Thu VAT 25%';
   function loadBulk() { try { const a = JSON.parse(localStorage.getItem(BULK_KEY) || '[]'); BULK = Array.isArray(a) ? a : []; } catch (_) { BULK = []; } }
   function saveBulk() { try { localStorage.setItem(BULK_KEY, JSON.stringify(BULK)); } catch (_) {} }
-  const toRow = (r) => ({ kh: r.kh || '', ct: r.ct || '', mac: r.mac || '', cn: r.cn ? money(r.cn) : '', hd: r.hd ? money(r.hd) : '', gc: r.gc || VAT(), mst: r.mst || '', tt: r.tt || '' });
+  const toRow = (r) => ({ kh: r.kh || '', ct: r.ct || '', mac: r.mac || '', cn: r.cn ? money(r.cn) : '', hd: r.hd ? money(r.hd) : '', gc: (r.gc && r.gc !== VAT()) ? r.gc : '', mst: r.mst || '', tt: r.tt || '' });
   // khách liền nhau cùng tên + cùng công trình = 1 phiếu (nhiều mác)
   function bulkGroups() {
     const g = [];
@@ -297,7 +297,7 @@
       <td><input data-b="mac" data-i="${i}" value="${esc(r.mac)}" placeholder="M250 R28 S10" style="min-width:84px"></td>
       <td><input data-b="cn" data-i="${i}" value="${esc(r.cn)}" inputmode="numeric" placeholder="0"></td>
       <td><input data-b="hd" data-i="${i}" value="${esc(r.hd)}" inputmode="numeric" placeholder="0"></td>
-      <td><input class="l" data-b="gc" data-i="${i}" value="${esc(r.gc)}"></td>
+      <td><input class="l" data-b="gc" data-i="${i}" value="${esc(r.gc)}" placeholder="Tự tính chênh lệch"></td>
       <td><input class="l" data-b="tt" data-i="${i}" value="${esc(r.tt || '')}" placeholder="Thanh Toán Trước" style="min-width:120px"></td>
       <td><span class="del" data-bdel="${i}">✕</span></td>
     </tr>`).join('') || '<tr><td colspan="10" style="padding:12px;color:#789">Chưa có khách nào. Dán danh sách vào ô trên rồi bấm “Tách danh sách”.</td></tr>';
@@ -323,7 +323,7 @@
     if (rows[0].tt) S.tt_ht = String(rows[0].tt).trim();
     const slot = [1, 2, 0];   // như mẫu Word: mác đầu tiên ở dòng 02
     rows.forEach((r, j) => {
-      const m = { m: r.mac || (j === 0 ? 'M250 R28 S10' : ''), s: '10±2', cn: r.cn || '', hd: r.hd || '', gc: r.gc || VAT() };
+      const m = { m: r.mac || (j === 0 ? 'M250 R28 S10' : ''), s: '10±2', cn: r.cn || '', hd: r.hd || '', gc: (r.gc && r.gc !== VAT()) ? r.gc : '' };   // trống = tự ghi chênh lệch (xuất HĐ − công nợ)
       if (j < 3) S.mac[slot[j]] = m; else S.mac.push(m);
     });
     if (!S.ck || !S.ck.length) S.ck = blank().ck;
