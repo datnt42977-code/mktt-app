@@ -122,7 +122,9 @@
 
   // ---------- draft ----------
   function saveDraft() { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(STATE)); } catch (_) {} }
-  function loadDraft() { try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); if (d && typeof d === 'object') { STATE = Object.assign(blank(), d); if (!d.ckGcInit) STATE.ckGcInit = false; if (!d.ttInit) STATE.ttInit = false; } } catch (_) {} fillCk0(); }
+  function loadDraft() { try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); if (d && typeof d === 'object') { STATE = Object.assign(blank(), d); if (!d.ckGcInit) STATE.ckGcInit = false; if (!d.ttInit) STATE.ttInit = false; migrateAddon(STATE); } } catch (_) {} fillCk0(); }
+  // 11/12/2026: Xe Nước 700.000 -> 1.000.000 (nháp cũ trên máy còn giá cũ)
+  function migrateAddon(S) { (S.addon || []).forEach(a => { if (/^xe n[uư][oớ]c$/i.test(String(a.n || '').trim()) && digits(a.g) === '700000') a.g = '1.000.000'; }); }
   function fillCk0() { const c = STATE.ck && STATE.ck[0]; if (c && !c.ng && !c.cv) { c.ng = 'NGUYỄN TẤN ĐẠT'; c.cv = 'KD'; } if (c && !STATE.ckGcInit) { if (!c.gc) c.gc = 'Thuế 25%'; STATE.ckGcInit = true; } if (!STATE.ttInit) { if (!STATE.tt_ht) STATE.tt_ht = 'Thanh Toán Trước'; STATE.ttInit = true; } }
 
   // ---------- history ----------
@@ -315,7 +317,7 @@
     bulkMsg(`✅ ${how} ${rows.length} dòng → ${bulkGroups().length} phiếu.` + (miss ? ` ${miss} dòng thiếu giá, anh xem lại bảng dưới.` : ' Anh xem lại bảng rồi bấm Tạo PDF.'));
   }
   function makeState(base, rows) {
-    const S = JSON.parse(JSON.stringify(base)); delete S._id;
+    const S = JSON.parse(JSON.stringify(base)); delete S._id; migrateAddon(S);
     Object.assign(S, { ma_kh: '', cong_trinh: rows[0].ct || '', kh: String(rows[0].kh).trim(), dia_chi: '', mst: '', nguoi_dd: '', nguoi_lh: '',
       culy_di: '', culy_ve: '', kl_dk: '', hd_ten: '', hd_mst: '', hd_email: '', hd_diachi: '', ykien: '' });
     S.mac = blank().mac;
