@@ -68,7 +68,10 @@ QUY TẮC BẮT BUỘC:
 4. mac = mác bê tông nếu có (VD M250, M300, M250 R28 S10), không có để rỗng.
 5. cn = ĐƠN GIÁ CÔNG NỢ (VNĐ/m³), hd = ĐƠN GIÁ XUẤT HOÁ ĐƠN (VNĐ/m³). Bỏ dấu chấm/phẩy ngăn nghìn, chỉ giữ chữ số đúng như ghi: 1.250.000 thành 1250000, 1.320 thành 1320, 1tr2 thành 1200000. Bảng có 2 cột giá: cột đầu là công nợ, cột sau là xuất hoá đơn (trừ khi tiêu đề ghi khác). Chỉ có 1 cột giá thì đưa vào cn.
 6. gc = ghi chú của dòng đó nếu có (VD "Thu VAT 25%", "gửi giá 50k"), không có để rỗng.
-7. TUYỆT ĐỐI không bịa, không tự tính. Không chắc thì để chuỗi rỗng.`
+7. mst = MÃ SỐ THUẾ của khách nếu có (cột số 9-14 chữ số, có thể kèm hậu tố như -XNBB), chép đúng như ghi; không có để rỗng.
+8. tt = HÌNH THỨC THANH TOÁN của dòng nếu có (VD "THANH TOÁN TRƯỚC", "THANH TOÁN SAU KHI CẤP", "CÔNG NỢ 30 NGÀY"), chép đúng như ghi; không có để rỗng.
+9. Cột tên nhân viên kinh doanh (VD "MR Đạt", "MR Đạt CN") KHÔNG phải tên khách — bỏ qua.
+10. TUYỆT ĐỐI không bịa, không tự tính. Không chắc thì để chuỗi rỗng.`
   };
 
   // Schema ép cấu trúc JSON (controlled generation) — chính xác & type-safe hơn free-text.
@@ -135,9 +138,11 @@ QUY TẮC BẮT BUỘC:
               mac: { type: 'STRING', description: 'Mác bê tông ngắn gọn, VD M300; không có thì rỗng' },
               cn: { type: 'STRING', description: 'Đơn giá công nợ, chỉ chữ số' },
               hd: { type: 'STRING', description: 'Đơn giá xuất hoá đơn, chỉ chữ số' },
-              gc: { type: 'STRING', description: 'Ghi chú của dòng, không có thì rỗng' }
+              gc: { type: 'STRING', description: 'Ghi chú của dòng, không có thì rỗng' },
+              mst: { type: 'STRING', description: 'Mã số thuế, chép đúng; không có thì rỗng' },
+              tt: { type: 'STRING', description: 'Hình thức thanh toán, chép đúng; không có thì rỗng' }
             },
-            required: ['kh', 'cong_trinh', 'mac', 'cn', 'hd', 'gc'],
+            required: ['kh', 'cong_trinh', 'mac', 'cn', 'hd', 'gc', 'mst', 'tt'],
             propertyOrdering: ['kh', 'cong_trinh', 'mac', 'cn', 'hd', 'gc']
           }
         }

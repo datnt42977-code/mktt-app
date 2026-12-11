@@ -109,9 +109,29 @@
     return rows.filter(r => r.kh);
   }
 
+  // Dòng copy từ Excel nhiều cột (Tab): MST | NV | Tên khách | Giá CN | Giá HĐ | Hình thức thanh toán
+  const MST_RE = /^\d{9,14}(?:-[\w]+)?$/, NV_RE = /^(mr|ms|mrs|nv|a\.|c\.|anh|chị)\b/i, TT_RE = /(thanh\s*to[aá]n|c[oô]ng\s*n[oợ]|tr[aả]\s*tr[uư][oớ]c|tr[aả]\s*sau)/i;
+  // Excel hay làm mất số 0 đầu MST: 9 chữ số -> thêm 0 cho đủ 10
+  function fixMst(x) { let m = String(x || '').replace(/\s/g, ''); if (/^\d{9}(-|$)/.test(m)) m = '0' + m; return m; }
+  function parseCols(line) {
+    const c = line.split('\t').map(clean); if (c.filter(Boolean).length < 2) return null;
+    const r = { kh: '', ct: '', mac: '', cn: 0, hd: 0, gc: '', mst: '', tt: '' }; const money = [];
+    c.forEach(x => {
+      if (!x) return;
+      if (!r.mst && MST_RE.test(x.replace(/\s/g, ''))) r.mst = fixMst(x);
+      else if (TT_RE.test(x) && !r.tt) r.tt = x;
+      else if (/^[\d.,\s]+(đ|vnđ)?$/i.test(x) && normMoney(x) >= MIN_PRICE) money.push(normMoney(x));
+      else if (MAC_RE.test(' ' + x) && x.length < 20) r.mac = fmtMac(x);
+      else if (NV_RE.test(x) && x.length < 20) r.nv = x;
+      else if (!r.kh) r.kh = x.toUpperCase();
+      else r.gc = r.gc ? r.gc + ' ' + x : x;
+    });
+    if (money[0]) r.cn = money[0]; if (money[1]) r.hd = money[1];
+    return r.kh ? r : null;
+  }
   function parseText(text) {
     const rows = [];
-    String(text || '').split(/\r?\n/).forEach(l => { if (isHeader(l)) return; const r = parseLine(l); if (r) rows.push(r); });
+    String(text || '').split(/\r?\n/).forEach(l => { if (isHeader(l)) return; const r = (l.includes('\t') && parseCols(l)) || parseLine(l); if (r) rows.push(r); });
     return finish(rows);
   }
 
@@ -120,7 +140,7 @@
     const list = (d && Array.isArray(d.rows)) ? d.rows : [];
     return finish(list.map(r => ({
       kh: clean(r.kh).toUpperCase(), ct: clean(r.cong_trinh), mac: fmtMac(r.mac),
-      cn: normMoney(r.cn), hd: normMoney(r.hd), gc: clean(r.gc),
+      cn: normMoney(r.cn), hd: normMoney(r.hd), gc: clean(r.gc), mst: fixMst(r.mst), tt: clean(r.tt),
     })).filter(r => r.kh || r.cn || r.hd || r.mac));
   }
 

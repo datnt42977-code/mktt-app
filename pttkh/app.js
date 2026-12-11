@@ -276,7 +276,7 @@
   const VAT = () => (window.PttkhBulk && window.PttkhBulk.VAT_DEFAULT) || 'Thu VAT 25%';
   function loadBulk() { try { const a = JSON.parse(localStorage.getItem(BULK_KEY) || '[]'); BULK = Array.isArray(a) ? a : []; } catch (_) { BULK = []; } }
   function saveBulk() { try { localStorage.setItem(BULK_KEY, JSON.stringify(BULK)); } catch (_) {} }
-  const toRow = (r) => ({ kh: r.kh || '', ct: r.ct || '', mac: r.mac || '', cn: r.cn ? money(r.cn) : '', hd: r.hd ? money(r.hd) : '', gc: r.gc || VAT() });
+  const toRow = (r) => ({ kh: r.kh || '', ct: r.ct || '', mac: r.mac || '', cn: r.cn ? money(r.cn) : '', hd: r.hd ? money(r.hd) : '', gc: r.gc || VAT(), mst: r.mst || '', tt: r.tt || '' });
   // khách liền nhau cùng tên + cùng công trình = 1 phiếu (nhiều mác)
   function bulkGroups() {
     const g = [];
@@ -292,13 +292,15 @@
     body.innerHTML = BULK.map((r, i) => `<tr>
       <td class="stt">${i + 1}</td>
       <td><input class="l" data-b="kh" data-i="${i}" value="${esc(r.kh)}" placeholder="Tên khách"></td>
+      <td><input data-b="mst" data-i="${i}" value="${esc(r.mst || '')}" style="min-width:96px"></td>
       <td><input class="l" data-b="ct" data-i="${i}" value="${esc(r.ct)}"></td>
       <td><input data-b="mac" data-i="${i}" value="${esc(r.mac)}" placeholder="M250 R28 S10" style="min-width:84px"></td>
       <td><input data-b="cn" data-i="${i}" value="${esc(r.cn)}" inputmode="numeric" placeholder="0"></td>
       <td><input data-b="hd" data-i="${i}" value="${esc(r.hd)}" inputmode="numeric" placeholder="0"></td>
       <td><input class="l" data-b="gc" data-i="${i}" value="${esc(r.gc)}"></td>
+      <td><input class="l" data-b="tt" data-i="${i}" value="${esc(r.tt || '')}" placeholder="Thanh Toán Trước" style="min-width:120px"></td>
       <td><span class="del" data-bdel="${i}">✕</span></td>
-    </tr>`).join('') || '<tr><td colspan="8" style="padding:12px;color:#789">Chưa có khách nào. Dán danh sách vào ô trên rồi bấm “Tách danh sách”.</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="10" style="padding:12px;color:#789">Chưa có khách nào. Dán danh sách vào ô trên rồi bấm “Tách danh sách”.</td></tr>';
     const n = bulkGroups().length;
     $('btn-bulk-pdf').textContent = n ? `⬇️ Tạo PDF ${n} phiếu (mỗi khách 1 phiếu)` : '⬇️ Tạo PDF hàng loạt';
     $('btn-bulk-pdf').disabled = !n;
@@ -317,6 +319,8 @@
     Object.assign(S, { ma_kh: '', cong_trinh: rows[0].ct || '', kh: String(rows[0].kh).trim(), dia_chi: '', mst: '', nguoi_dd: '', nguoi_lh: '',
       culy_di: '', culy_ve: '', kl_dk: '', hd_ten: '', hd_mst: '', hd_email: '', hd_diachi: '', ykien: '' });
     S.mac = blank().mac;
+    if (rows[0].mst) S.mst = String(rows[0].mst).trim();
+    if (rows[0].tt) S.tt_ht = String(rows[0].tt).trim();
     const slot = [1, 2, 0];   // như mẫu Word: mác đầu tiên ở dòng 02
     rows.forEach((r, j) => {
       const m = { m: r.mac || (j === 0 ? 'M250 R28 S10' : ''), s: '10±2', cn: r.cn || '', hd: r.hd || '', gc: r.gc || VAT() };
