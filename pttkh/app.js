@@ -86,7 +86,7 @@
   // ---------- sync inputs <-> STATE ----------
   function collect() {
     TEXT_IDS.forEach(k => { const e = $('f-' + k); if (e) STATE[k] = e.value; });
-    STATE.kysong = $('f-kysong').checked;
+    STATE.kysong = !$('f-kyten').checked;
     // dynamic tables đọc từ DOM
     document.querySelectorAll('#form input[data-t]').forEach(inp => {
       const t = inp.dataset.t, i = +inp.dataset.i, f = inp.dataset.f;
@@ -95,12 +95,13 @@
   }
   function apply() {
     TEXT_IDS.forEach(k => { const e = $('f-' + k); if (e) e.value = STATE[k] || ''; });
-    $('f-kysong').checked = !!STATE.kysong;
+    $('f-kyten').checked = !STATE.kysong; syncTtPick();
     renderTables();
     renderDoc();
     saveDraft();
   }
-  function sync() { collect(); renderDoc(); saveDraft(); }
+  function syncTtPick() { const v = String(STATE.tt_ht || '').trim(); const rs = document.querySelectorAll('input[name=tt_pick]'); let hit = false; rs.forEach(r => { if (r.value && r.value === v) { r.checked = true; hit = true; } }); if (!hit) rs.forEach(r => { r.checked = !r.value; }); }
+  function sync() { collect(); syncTtPick(); renderDoc(); saveDraft(); }
   window.__pttkhSync = () => { collect(); renderTables(); renderDoc(); saveDraft(); };
 
   // ---------- customers autocomplete ----------
@@ -387,7 +388,7 @@
       if (e.target.matches('input[data-t]')) { const t = e.target.dataset.t, i = +e.target.dataset.i, f = e.target.dataset.f; if (STATE[t] && STATE[t][i]) STATE[t][i][f] = e.target.value; if (t === 'mac' && (f === 'cn' || f === 'hd')) { const cell = document.querySelector(`input[data-gci="${i}"]`); if (cell) cell.placeholder = diffCN(STATE.mac[i].cn, STATE.mac[i].hd) || 'Ghi chú'; const ca = document.querySelector('.ck-auto'); if (ca) ca.textContent = ckAuto(); } renderDoc(); saveDraft(); return; }
       if (e.target.id && e.target.id.startsWith('f-')) sync();
     });
-    $('form').addEventListener('change', (e) => { if (e.target.id === 'f-kysong') sync(); });
+    $('form').addEventListener('change', (e) => { if (e.target.id === 'f-kyten') sync(); if (e.target.name === 'tt_pick') { if (e.target.value) $('f-tt_ht').value = e.target.value; else { $('f-tt_ht').value = ''; $('f-tt_ht').focus(); } sync(); } });
     // delete row (delegate)
     $('form').addEventListener('click', (e) => {
       const d = e.target.dataset;
