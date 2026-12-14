@@ -135,7 +135,7 @@
             </select>
           </label>`
         : `<label class="field">Mác BT
-            <input type="text" maxlength="15" list="dl-mac" data-f="mac" value="${esc(r.mac)}">
+            <input type="text" maxlength="40" list="dl-mac" data-f="mac" value="${esc(r.mac)}">
           </label>`;
       div.innerHTML = `
         <label class="field">Ngày cấp
@@ -379,20 +379,27 @@
     const age = t.match(/(?:\b|\d)R\s*(\d{1,2})(?!\d)/);
     let sl = t.match(/(?:SỤT|SUT|\bS)\s*:?\s*(\d{1,2})\s*(?:(?:±|\+\/?-)\s*(\d))?/) ||
              t.match(/\/\s*(\d{1,2})\s*(?:(?:±|\+\/?-)\s*(\d))?/);
-    return { grade: g[1], age: age ? age[1] : '28', slump: sl ? sl[1] : '', tol: sl && sl[2] ? sl[2] : (sl ? '2' : '') };
+    // phần anh ghi thêm (chống thấm B8, phụ gia, đá 1x2...) → giữ lại, nối sau mác chuẩn (14/12/2026)
+    let rest = t;
+    [g, sl].forEach((m) => { if (m) rest = rest.replace(m[0], ' '); });
+    if (age) rest = rest.replace(/R\s*\d{1,2}(?!\d)/, ' ');
+    rest = rest.replace(/(?:^|\s)(?:ĐO|ĐỘ|DO|SỤT|SUT|MÁC|MAC)(?=\s|$)/g, ' ')
+      .replace(/^[\s().,;:\-–±+\/]+|[\s().,;:\-–±+\/]+$/g, '').replace(/\s+/g, ' ').trim();
+    return { grade: g[1], age: age ? age[1] : '28', slump: sl ? sl[1] : '', tol: sl && sl[2] ? sl[2] : (sl ? '2' : ''), extra: rest };
   }
   function normMac(s) {
     const raw = String(s || '').trim();
     const m = parseMac(raw);
     if (!m) return raw; // B22.5, ký hiệu lạ → giữ nguyên chữ khách ghi
-    return 'M' + m.grade + 'R' + m.age + (m.slump ? '/' + m.slump + '±' + m.tol : '');
+    return 'M' + m.grade + 'R' + m.age + (m.slump ? '/' + m.slump + '±' + m.tol : '') + (m.extra ? ' ' + m.extra : '');
   }
   // khoá so giá: cường độ + độ sụt (sụt trống = khớp mọi độ sụt)
-  function macKey(s) { const m = parseMac(s); return m ? { grade: m.grade, slump: m.slump } : null; }
+  function macKey(s) { const m = parseMac(s); return m ? { grade: m.grade, slump: m.slump, extra: m.extra } : null; }
   function sameMac(a, b, strict) {
     const x = macKey(a), y = macKey(b);
     if (!x || !y) return normKey(a) && normKey(a) === normKey(b);
     if (x.grade !== y.grade) return false;
+    if ((x.extra || '') !== (y.extra || '')) return false; // M250 B8 có giá khác M250 thường
     if (!x.slump || !y.slump) return !strict;
     return x.slump === y.slump;
   }
