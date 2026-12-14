@@ -435,3 +435,13 @@ html, body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .mac-tools .hint { font-size: 12px; color: #6b7a72; }
 .mac-tools button { padding: 6px 12px; border-radius: 999px; font-size: 13px; }
 .mac-tools button[hidden] { display: none; }
+
+/* chọn hệ mác gợi ý: M / B / C (14/12/2026) */
+.chip-row { display: block; }
+.chip-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+.chip-tab { justify-content: center; }
+.chip-tab { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border: 1px solid #cfd8d3; border-radius: 10px; font-size: 13px; font-weight: 600; color: #456; background: #fff; cursor: pointer; }
+.chip-tab input { margin: 0; accent-color: #0a7d33; width: 16px; height: 16px; }
+.chip-tab.on { border-color: #0a7d33; background: #e8f5ec; color: #0a7d33; }
+.chip-list { display: flex; flex-wrap: wrap; gap: 5px; }
+#form .chip.added { background: #e8f5ec; border-color: #0a7d33; color: #0a7d33; }

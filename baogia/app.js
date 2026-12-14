@@ -10,11 +10,13 @@
   const DEFAULT_CONTACT = '0903.071.734 Mr Đạt';
 
   // Gợi ý mác — bấm chip để thêm nhanh
-  const SUGGESTIONS = [
-    'M150R28', 'M200R28', 'M250R28', 'M300R28', 'M350R28', 'M400R28', 'M450R28', 'M500R28', 'M600R28',
-    'C8', 'C12', 'C16', 'C20', 'C25', 'C30',
-    'B20', 'B25', 'B30', 'B40',
-  ];
+  // 14/12/2026: đủ dải M100–M600, C5–C50, B7.5–B50; chỉ hiện 1 hệ, tick chọn hệ cần
+  const SUGGESTION_GROUPS = {
+    M: ['M100', 'M150', 'M200', 'M250', 'M300', 'M350', 'M400', 'M450', 'M500', 'M550', 'M600'].map((m) => m + 'R28'),
+    B: ['B7.5', 'B10', 'B12.5', 'B15', 'B20', 'B22.5', 'B25', 'B27.5', 'B30', 'B35', 'B40', 'B45', 'B50'],
+    C: ['C5', 'C8', 'C10', 'C12', 'C15', 'C16', 'C20', 'C25', 'C30', 'C35', 'C40', 'C45', 'C50'],
+  };
+  const CHIP_GROUP_LS = 'mktt_baogia_chip_group';
 
   // Bảng quy đổi mác bê tông theo TCVN 5574 (B↔M) + EC2 (cấp bền C). Nguồn: TCVN 5574:2012 / EC2.
   // M = cường độ nén mẫu lập phương 150mm (kG/cm²). C = fck,cyl / fck,cube (Eurocode).
@@ -363,15 +365,52 @@
     btn.hidden = !show;
   }
 
+  let chipGroup = null;
+  const sysOf = (n) => { const m = /^\s*([MBC])\s*\d/i.exec(String(n || '')); return m ? m[1].toUpperCase() : null; };
+  const macSame = (a, b) => String(a || '').replace(/R28$/i, '').replace(/\s+/g, '').toUpperCase() === String(b || '').replace(/R28$/i, '').replace(/\s+/g, '').toUpperCase();
   function renderChips() {
     const root = document.getElementById('mac-chips');
+    if (!chipGroup) {
+      // mặc định: hệ đang dùng nhiều nhất trong báo giá, không có thì hệ chọn lần trước
+      const cnt = { M: 0, B: 0, C: 0 };
+      rows.forEach((r) => { const k = sysOf(r.name); if (k) cnt[k]++; });
+      const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+      let saved = null; try { saved = localStorage.getItem(CHIP_GROUP_LS); } catch (_) {}
+      chipGroup = cnt[top] ? top : (SUGGESTION_GROUPS[saved] ? saved : 'M');
+    }
     root.innerHTML = '';
-    SUGGESTIONS.forEach((name) => {
+    const tabs = document.createElement('div');
+    tabs.className = 'chip-tabs';
+    [['M', 'Mác M'], ['B', 'Cấp B'], ['C', 'Cấp C']].forEach(([k, label]) => {
+      const lb = document.createElement('label');
+      lb.className = 'chip-tab' + (k === chipGroup ? ' on' : '');
+      lb.innerHTML = `<input type="radio" name="chip-group" value="${k}"${k === chipGroup ? ' checked' : ''}> ${label}`;
+      lb.querySelector('input').addEventListener('change', () => {
+        chipGroup = k;
+        try { localStorage.setItem(CHIP_GROUP_LS, k); } catch (_) {}
+        renderChips();
+      });
+      tabs.appendChild(lb);
+    });
+    root.appendChild(tabs);
+    const list = document.createElement('div');
+    list.className = 'chip-list';
+    root.appendChild(list);
+    SUGGESTION_GROUPS[chipGroup].forEach((name) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'chip';
-      btn.textContent = name;
+      const has = rows.some((r) => macSame(r.name, name));
+      btn.className = 'chip' + (has ? ' added' : '');
+      btn.textContent = (has ? '✓ ' : '') + name;
+      btn.title = has ? 'Đã có trong báo giá' : 'Bấm để thêm';
+      list.appendChild(btn);
       btn.addEventListener('click', () => {
+        if (rows.some((r) => macSame(r.name, name))) {
+          const i = rows.findIndex((r) => macSame(r.name, name));
+          const inp = document.querySelectorAll('#mac-list .extra-row input[data-field="price"]')[i];
+          if (inp) { inp.focus(); inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+          return;
+        }
         if (rows.length >= MAX_ROWS) return;
         rows.push({ name, price: '', slump: DEFAULT_SLUMP, manual: false });
         applyLadder();
@@ -381,7 +420,6 @@
         const last = document.querySelector('#mac-list .extra-row:last-child input[data-field="price"]');
         if (last) last.focus();
       });
-      root.appendChild(btn);
     });
   }
 
@@ -476,6 +514,7 @@
     document.getElementById('btn-add-mac').disabled = rows.length >= MAX_ROWS;
     const sortBtn = document.getElementById('btn-sort-mac');
     if (sortBtn) sortBtn.hidden = rows.length < 2;
+    if (chipGroup) renderChips();
   }
 
   // ---------- đổi vị trí dòng: giữ ⠿ kéo lên/xuống (chạy cả cảm ứng điện thoại) — 14/12/2026 ----------
