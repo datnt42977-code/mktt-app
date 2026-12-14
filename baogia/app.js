@@ -421,7 +421,9 @@
       const options = SLUMP_OPTIONS.map((s) =>
         `<option value="${s}"${s === slump ? ' selected' : ''}>${s}</option>`
       ).join('');
+      div.dataset.idx = idx;
       div.innerHTML = `
+        <span class="drag-h" title="Giữ và kéo để đổi vị trí" aria-label="Kéo đổi vị trí">⠿</span>
         <input type="text" placeholder="Tên mác" data-field="name" value="${escapeHtml(row.name)}">
         <input type="text" placeholder="Đơn giá" inputmode="decimal" data-field="price" value="${escapeHtml(row.price)}">
         <select data-field="slump" aria-label="Độ sụt">${options}</select>
@@ -467,10 +469,75 @@
         renderRowList();
         onAnyChange();
       });
+      div.querySelector('.drag-h').addEventListener('pointerdown', (e) => startRowDrag(e, div, idx));
       syncLockButton(div, idx);
       root.appendChild(div);
     });
     document.getElementById('btn-add-mac').disabled = rows.length >= MAX_ROWS;
+    const sortBtn = document.getElementById('btn-sort-mac');
+    if (sortBtn) sortBtn.hidden = rows.length < 2;
+  }
+
+  // ---------- đổi vị trí dòng: giữ ⠿ kéo lên/xuống (chạy cả cảm ứng điện thoại) — 14/12/2026 ----------
+  function moveRow(from, to) {
+    if (from === to || from < 0 || to < 0 || from >= rows.length || to >= rows.length) return;
+    const [r] = rows.splice(from, 1);
+    rows.splice(to, 0, r);
+    renderRowList();
+    onAnyChange();
+  }
+  let endActiveDrag = null;
+  function startRowDrag(e, div, from) {
+    e.preventDefault();
+    if (endActiveDrag) endActiveDrag(); // lần kéo trước chưa nhả (mất sự kiện) → chốt lại trước
+    try { e.target.setPointerCapture(e.pointerId); } catch (_) {}
+    const root = document.getElementById('mac-list');
+    const items = [...root.querySelectorAll('.extra-row')];
+    const rects = items.map((el) => el.getBoundingClientRect());
+    const y0 = e.clientY;
+    let to = from;
+    div.classList.add('dragging');
+    const h = rects[from].height + 6;
+    const onMove = (ev) => {
+      const dy = ev.clientY - y0;
+      div.style.transform = `translateY(${dy}px)`;
+      const cy = rects[from].top + rects[from].height / 2 + dy;
+      to = from;
+      rects.forEach((r, i) => { if (i < from && cy < r.top + r.height / 2) to = Math.min(to, i); if (i > from && cy > r.top + r.height / 2) to = Math.max(to, i); });
+      items.forEach((el, i) => {
+        if (i === from) return;
+        let sh = 0;
+        if (from < to && i > from && i <= to) sh = -h;
+        if (from > to && i < from && i >= to) sh = h;
+        el.style.transform = sh ? `translateY(${sh}px)` : '';
+      });
+      // gần mép màn hình thì tự cuộn
+      if (ev.clientY < 60) window.scrollBy(0, -8); else if (ev.clientY > window.innerHeight - 60) window.scrollBy(0, 8);
+    };
+    const onUp = () => {
+      endActiveDrag = null;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      items.forEach((el) => { el.style.transform = ''; });
+      div.classList.remove('dragging');
+      if (to !== from) moveRow(from, to);
+    };
+    endActiveDrag = onUp;
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  }
+  // Xếp theo mác: hệ M → B → C → tên khác, trong mỗi hệ số nhỏ lên lớn
+  function sortRowsByMac() {
+    const key = (n) => {
+      const m = /^\s*([MBC])\s*(\d+(?:[.,]\d+)?)/i.exec(String(n || ''));
+      if (!m) return [3, 0, String(n || '')];
+      return ['MBC'.indexOf(m[1].toUpperCase()), parseFloat(m[2].replace(',', '.')), ''];
+    };
+    rows.sort((a, b) => { const x = key(a.name), y = key(b.name); return x[0] - y[0] || x[1] - y[1] || x[2].localeCompare(y[2]); });
+    renderRowList();
+    onAnyChange();
   }
 
   function syncMacPreview() {
@@ -610,6 +677,8 @@
     });
     document.getElementById('f-extra').addEventListener('input', onAnyChange);
 
+    const sortBtn = document.getElementById('btn-sort-mac');
+    if (sortBtn) sortBtn.addEventListener('click', sortRowsByMac);
     document.getElementById('btn-add-mac').addEventListener('click', () => {
       if (rows.length >= MAX_ROWS) return;
       rows.push({ name: '', price: '', slump: DEFAULT_SLUMP, manual: false });

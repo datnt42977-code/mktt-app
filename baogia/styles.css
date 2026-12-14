@@ -135,7 +135,7 @@ body {
 }
 .extra-row {
   display: grid;
-  grid-template-columns: 1fr 1fr auto auto auto;
+  grid-template-columns: auto 1fr 1fr auto auto auto;
   gap: 6px;
   margin-top: 6px;
   align-items: center;
@@ -425,3 +425,13 @@ html, body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .stamp-ctrl label{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;cursor:pointer}
 .stamp-ctrl input{width:18px;height:18px}
 #quote.no-sign .q-signature-img,#quote.no-stamp .q-hanging-stamp{visibility:hidden !important}
+
+/* đổi vị trí dòng mác (14/12/2026) */
+.extra-row .drag-h { width: 26px; min-height: 36px; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #6b7a72; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 6px; }
+.extra-row .drag-h:active { background: #e6f1ea; color: #0a7d33; }
+.extra-row { transition: transform .15s ease; }
+.extra-row.dragging { transition: none; position: relative; z-index: 5; background: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.18); border-radius: 10px; }
+.mac-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.mac-tools .hint { font-size: 12px; color: #6b7a72; }
+.mac-tools button { padding: 6px 12px; border-radius: 999px; font-size: 13px; }
+.mac-tools button[hidden] { display: none; }
