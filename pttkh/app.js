@@ -303,18 +303,33 @@
       <td><input class="l" data-b="tt" data-i="${i}" value="${esc(r.tt || '')}" placeholder="Thanh Toán Trước" style="min-width:120px"></td>
       <td><span class="del" data-bdel="${i}">✕</span></td>
     </tr>`).join('') || '<tr><td colspan="10" style="padding:12px;color:#789">Chưa có khách nào. Dán danh sách vào ô trên rồi bấm “Tách danh sách”.</td></tr>';
+    updBulkBtn();
+  }
+  // nút trong mục + thanh dính dưới màn hình "Xuất PDF tổng N khách" (14/12/2026: anh không thấy nút xuất tổng vì mục bị thu gọn)
+  function updBulkBtn() {
     const n = bulkGroups().length;
     $('btn-bulk-pdf').textContent = n ? `⬇️ Tạo PDF ${n} phiếu (mỗi khách 1 phiếu)` : '⬇️ Tạo PDF hàng loạt';
     $('btn-bulk-pdf').disabled = !n;
+    const bar = $('bulk-bar'); if (!bar) return;
+    bar.hidden = !n;
+    $('btn-bulk-bar').textContent = `⬇️ Xuất PDF tổng ${n} khách`;
+    $('bulk-bar-n').textContent = n ? `${n} khách trong danh sách` : '';
+    document.body.classList.toggle('has-bulk-bar', !!n);
   }
+  function showBulk() { const d = $('bulk'); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); } }
   function bulkMsg(t, err) { const m = $('bulk-msg'); m.textContent = t || ''; m.className = 'bulk-msg' + (err ? ' err' : ''); m.hidden = !t; }
   function addBulkRows(rows, how) {
     if (!rows.length) { bulkMsg('Không tách được khách nào. Mỗi dòng 1 khách: tên, giá công nợ, giá xuất HĐ.', true); return; }
     const onlyEmpty = BULK.every(r => !String(r.kh || '').trim());
-    BULK = (onlyEmpty ? [] : BULK).concat(rows.map(toRow));
+    if (onlyEmpty) BULK = [];
+    // khách đã có trong bảng (cùng tên + công trình + mác) → cập nhật dòng cũ, không nhân đôi khi đọc lại cùng 1 danh sách
+    const kk = (r) => [r.kh, r.ct, r.mac].map(x => String(x || '').trim().toUpperCase()).join('|');
+    let upd = 0;
+    rows.map(toRow).forEach(r => { const i = BULK.findIndex(b => kk(b) === kk(r)); if (i >= 0) { BULK[i] = r; upd++; } else BULK.push(r); });
     saveBulk(); renderBulk();
     const miss = rows.filter(r => !r.cn || !r.hd).length;
-    bulkMsg(`✅ ${how} ${rows.length} dòng → ${bulkGroups().length} phiếu.` + (miss ? ` ${miss} dòng thiếu giá, anh xem lại bảng dưới.` : ' Anh xem lại bảng rồi bấm Tạo PDF.'));
+    showBulk();
+    bulkMsg(`✅ ${how} ${rows.length} dòng → ${bulkGroups().length} phiếu.` + (upd ? ` (${upd} khách đã có trong bảng → cập nhật, không thêm trùng)` : '') + (miss ? ` ${miss} dòng thiếu giá, anh xem lại bảng dưới.` : ' Anh xem lại bảng rồi bấm Tạo PDF.'));
   }
   function makeState(base, rows) {
     const S = JSON.parse(JSON.stringify(base)); delete S._id; migrateAddon(S);
@@ -367,11 +382,13 @@
     $('btn-bulk-add').onclick = () => { BULK.push(toRow({})); saveBulk(); renderBulk(); };
     $('btn-bulk-clear').onclick = () => { if (!BULK.length || confirm('Xoá hết danh sách khách trong bảng?')) { BULK = []; saveBulk(); renderBulk(); bulkMsg(''); } };
     $('btn-bulk-pdf').onclick = exportBulk;
+    if ($('btn-bulk-bar')) $('btn-bulk-bar').onclick = () => { showBulk(); exportBulk(); };
+    if ($('btn-bulk-bar-see')) $('btn-bulk-bar-see').onclick = showBulk;
     $('bulk-body').addEventListener('input', (e) => {
       const d = e.target.dataset; if (!d.b) return;
       const r = BULK[+d.i]; if (!r) return;
       r[d.b] = e.target.value; saveBulk();
-      if (d.b === 'kh' || d.b === 'ct') { const n = bulkGroups().length; $('btn-bulk-pdf').textContent = n ? `⬇️ Tạo PDF ${n} phiếu (mỗi khách 1 phiếu)` : '⬇️ Tạo PDF hàng loạt'; $('btn-bulk-pdf').disabled = !n; }
+      if (d.b === 'kh' || d.b === 'ct') updBulkBtn();
     });
     $('bulk-body').addEventListener('change', (e) => {
       const d = e.target.dataset; if (d.b !== 'cn' && d.b !== 'hd') return;
@@ -384,6 +401,18 @@
       BULK.splice(+i, 1); saveBulk(); renderBulk();
     });
   }
+  // nút lớn "Đọc ảnh tự động" thấy ảnh có ≥2 khách → đọc lại cả danh sách vào bảng Nhập nhiều khách
+  let bulkReading = false;
+  window.__pttkhBulkRead = async (input, n) => {
+    showBulk();
+    if (bulkReading) return; bulkReading = true;
+    bulkMsg(`⏳ Ảnh có ${n || 'nhiều'} khách — AI đang đọc cả danh sách vào bảng...`);
+    try {
+      const d = await window.MkttOCR.read('pttkh_list', input, (t) => bulkMsg(t));
+      addBulkRows(window.PttkhBulk.fromOCR(d), 'AI đọc được');
+    } catch (e) { bulkMsg('❌ Đọc danh sách lỗi: ' + (e.message || e) + '. Anh bấm “📷 Chụp / chọn ảnh” trong mục này để thử lại.', true); }
+    finally { bulkReading = false; }
+  };
   window.__pttkhTest = { bulkGroups, makeState: (rows) => makeState(STATE, rows), docHTML };
 
   // ---------- init ----------

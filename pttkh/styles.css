@@ -140,3 +140,12 @@ label.checkbox input{width:auto;margin:0}
 .tt-opts{display:flex;flex-wrap:wrap;gap:6px 16px;margin:4px 0 8px}
 .ln-label{font-weight:600;margin-top:4px}
 .ln-label small{font-weight:400;opacity:.7}
+/* thanh dính "Xuất PDF tổng N khách" (14/12/2026) */
+.bulk-bar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #d6e3dc;box-shadow:0 -4px 16px rgba(0,0,0,.08)}
+.bulk-bar[hidden]{display:none}
+.bulk-bar #bulk-bar-n{font-size:13px;color:#456;flex:1 1 auto;min-width:120px}
+.bulk-bar button{border:0;border-radius:10px;padding:11px 16px;font-size:15px;font-weight:700;cursor:pointer}
+.bulk-bar .bb-see{background:#eaf2ee;color:#0a7d33}
+.bulk-bar .bb-go{background:#0a7d33;color:#fff}
+body.has-bulk-bar{padding-bottom:80px}
+@media print{.bulk-bar{display:none!important}}

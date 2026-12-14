@@ -58,7 +58,8 @@ QUY TẮC BẮT BUỘC:
 4. mst = mã số thuế (chỉ chữ số, bỏ khoảng trắng/dấu gạch).
 5. nguoi_dd = người đại diện pháp luật (giám đốc / chủ hộ) nếu có.
 6. nguoi_lh = người liên hệ trực tiếp và/hoặc số điện thoại liên hệ.
-7. TUYỆT ĐỐI không bịa. Không chắc thì để chuỗi rỗng.`,
+7. so_khach = số khách/công ty KHÁC NHAU xuất hiện. Nếu là bảng/danh sách nhiều khách (VD bảng Excel nhiều dòng) thì đếm đủ số dòng khách; các trường còn lại lấy theo khách ĐẦU TIÊN.
+8. TUYỆT ĐỐI không bịa. Không chắc thì để chuỗi rỗng.`,
 
     pttkh_list: `Bạn đọc DANH SÁCH KHÁCH HÀNG kèm ĐƠN GIÁ BÊ TÔNG từ ảnh chụp (bảng Excel, sổ tay viết tay, tin nhắn Zalo, giấy in) và/hoặc text, để làm Phiếu thông tin khách hàng cho từng khách.
 QUY TẮC BẮT BUỘC:
@@ -71,7 +72,9 @@ QUY TẮC BẮT BUỘC:
 7. mst = MÃ SỐ THUẾ của khách nếu có (cột số 9-14 chữ số, có thể kèm hậu tố như -XNBB), chép đúng như ghi; không có để rỗng.
 8. tt = HÌNH THỨC THANH TOÁN của dòng nếu có (VD "THANH TOÁN TRƯỚC", "THANH TOÁN SAU KHI CẤP", "CÔNG NỢ 30 NGÀY"), chép đúng như ghi; không có để rỗng.
 9. Cột tên nhân viên kinh doanh (VD "MR Đạt", "MR Đạt CN") KHÔNG phải tên khách — bỏ qua.
-10. TUYỆT ĐỐI không bịa, không tự tính. Không chắc thì để chuỗi rỗng.`
+10. Giá của dòng nào lấy ĐÚNG trên dòng đó (dò ngang theo hàng), đọc kỹ từng chữ số — các dòng giá gần giống nhau (1705000 / 1685000) rất dễ nhầm.
+11. so_dong = đếm TRƯỚC tổng số dòng khách nhìn thấy (kể cả dòng không có giá). rows PHẢI có đủ từng ấy dòng, theo đúng thứ tự từ trên xuống — không được bỏ sót dòng nào.
+12. TUYỆT ĐỐI không bịa, không tự tính. Không chắc thì để chuỗi rỗng.`
   };
 
   // Schema ép cấu trúc JSON (controlled generation) — chính xác & type-safe hơn free-text.
@@ -121,13 +124,15 @@ QUY TẮC BẮT BUỘC:
         dia_chi: { type: 'STRING' },
         mst: { type: 'STRING' },
         nguoi_dd: { type: 'STRING' },
-        nguoi_lh: { type: 'STRING' }
+        nguoi_lh: { type: 'STRING' },
+        so_khach: { type: 'INTEGER', description: 'Số khách/công ty KHÁC NHAU trong ảnh/text (bảng danh sách nhiều dòng khách thì đếm hết)' }
       },
-      required: ['kh']
+      required: ['kh', 'so_khach']
     },
     pttkh_list: {
       type: 'OBJECT',
       properties: {
+        so_dong: { type: 'INTEGER', description: 'Đếm TRƯỚC: tổng số dòng khách thấy trong ảnh/text (kể cả dòng thiếu giá)' },
         rows: {
           type: 'ARRAY',
           items: {
@@ -143,11 +148,12 @@ QUY TẮC BẮT BUỘC:
               tt: { type: 'STRING', description: 'Hình thức thanh toán, chép đúng; không có thì rỗng' }
             },
             required: ['kh', 'cong_trinh', 'mac', 'cn', 'hd', 'gc', 'mst', 'tt'],
-            propertyOrdering: ['kh', 'cong_trinh', 'mac', 'cn', 'hd', 'gc']
+            propertyOrdering: ['kh', 'cong_trinh', 'mac', 'cn', 'hd', 'gc', 'mst', 'tt']
           }
         }
       },
-      required: ['rows']
+      required: ['so_dong', 'rows'],
+      propertyOrdering: ['so_dong', 'rows']
     }
   };
 
@@ -262,12 +268,20 @@ QUY TẮC BẮT BUỘC:
       const bad = rows.filter((x) => !String(x.mac || '').trim() || !(parseFloat(String(x.kl || '').replace(',', '.')) > 0)).length;
       if (bad) return bad + ' dòng thiếu mác hoặc khối lượng';
       return '';
+    },
+    // 14/12/2026: ảnh Excel 6 khách mà app chỉ ra 2 → bắt model đếm so_dong trước, thiếu dòng thì model kế đọc lại
+    pttkh_list(r) {
+      const rows = (r && Array.isArray(r.rows)) ? r.rows.filter((x) => String(x.kh || '').trim()) : [];
+      if (!rows.length) return 'không đọc ra khách nào';
+      const n = parseInt(r.so_dong, 10) || 0;
+      if (n > rows.length) return 'mới ra ' + rows.length + '/' + n + ' khách';
+      return '';
     }
   };
   // Điểm "đầy đủ" của 1 kết quả (khi mọi model đều thiếu → lấy cái đầy đủ nhất thay vì báo lỗi)
   const score = (r) => {
     const rows = (r && Array.isArray(r.rows)) ? r.rows : [];
-    return rows.reduce((n, x) => n + (x.ngay_cap ? 1 : 0) + (x.mac ? 2 : 0) + (parseFloat(x.kl) > 0 ? 2 : 0), 0);
+    return rows.length * 5 + rows.reduce((n, x) => n + (x.ngay_cap ? 1 : 0) + (x.mac ? 2 : 0) + (parseFloat(x.kl) > 0 ? 2 : 0), 0);
   };
 
   // Gọi 1 model, tự parse JSON. Ném lỗi có .transient / .fatal để loop xử lý.
@@ -576,5 +590,11 @@ QUY TẮC BẮT BUỘC:
   // mở hộp đọc ảnh từ nút riêng của module (VD: Phiếu KH > Nhập nhiều khách)
   function open(module, onResult) { injectCSS(); preconnect(); return openOCRDialog(module, onResult); }
 
-  window.MkttOCR = { mount, open, openKeyDialog };
+  // đọc lại 1 input (ảnh/text) bằng module khác, không mở hộp thoại (VD nút lớn Phiếu KH thấy nhiều khách → đọc danh sách)
+  async function read(module, input, onProgress) {
+    const key = getKey(); if (!key) throw new Error('Chưa có API key');
+    return callGemini(key, PROMPTS[module], SCHEMAS[module], input, onProgress, module);
+  }
+
+  window.MkttOCR = { mount, open, openKeyDialog, read };
 })();

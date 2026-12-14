@@ -152,6 +152,12 @@
 </form>
 
 <!-- PREVIEW A4 -->
+<div id="bulk-bar" class="bulk-bar" hidden>
+  <span id="bulk-bar-n"></span>
+  <button type="button" id="btn-bulk-bar-see" class="bb-see">Xem bảng</button>
+  <button type="button" id="btn-bulk-bar" class="bb-go">⬇️ Xuất PDF tổng</button>
+</div>
+
 <div id="preview-wrap">
   <div id="quote" class="doc"></div>
 </div>
@@ -166,8 +172,10 @@
     window.MkttOCR.mount({
       containerId: 'ocr-slot',
       module: 'pttkh',
-      onResult(d) {
+      onResult(d, input) {
         if (!d) return;
+        // ảnh là danh sách nhiều khách → chuyển qua bảng Nhập nhiều khách, không điền 1 phiếu
+        if ((parseInt(d.so_khach, 10) || 0) >= 2 && window.__pttkhBulkRead) { window.__pttkhBulkRead(input, d.so_khach); return; }
         const set = (id, val, up) => { if (val) { const e = document.getElementById(id); if (e) { e.value = up ? String(val).toUpperCase() : String(val); } } };
         set('f-kh', d.kh, true);
         set('f-dia_chi', d.dia_chi);
