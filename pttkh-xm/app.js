@@ -14,7 +14,10 @@
   const digits = (s) => String(s || '').replace(/\D/g, '');
   const money = (s) => { const n = parseInt(digits(s)); return n ? n.toLocaleString('vi-VN') : ''; };
   // Lệch giá (trước cước VC) = Giá bán ra − Giá mua vào; chỉ tính khi có đủ 2 giá
-  const lech = (x) => { const m = parseInt(digits(x.mua)), b = parseInt(digits(x.ban)); if (!m || !b) return ''; const d = b - m; return (d < 0 ? '-' : '') + Math.abs(d).toLocaleString('vi-VN'); };
+  // Tự tính mặc định; anh Đạt gõ tay vào ô thì giữ số gõ tay (lechManual), xoá trống ô thì quay về tự tính
+  const signed = (s) => { const n = parseInt(digits(s)); return n ? (/^\s*-/.test(String(s)) ? '-' : '') + n.toLocaleString('vi-VN') : ''; };
+  const lechAuto = (x) => { const m = parseInt(digits(x.mua)), b = parseInt(digits(x.ban)); if (!m || !b) return ''; const d = b - m; return (d < 0 ? '-' : '') + Math.abs(d).toLocaleString('vi-VN'); };
+  const lech = (x) => (x.lechManual && String(x.lech || '').trim()) ? signed(x.lech) : lechAuto(x);
   const TEXT_IDS = ['ma_kh', 'cong_trinh', 'kh', 'dia_chi', 'mst', 'nguoi_dd', 'nguoi_lh', 'dd_nhan', 'kl_dk', 'tt_ht', 'tt_th', 'tt_hm', 'hd_email', 'ykien', 'sign_gd', 'sign_nvkd'];
   const XM_TYPES = ['Xi măng FICO PCBfs40 loại 1'];
   const newXm = () => ({ loai: '', mua: '', ban: '', hd: '', culy: '', cuoc: '', gc: '' });
@@ -37,7 +40,7 @@
     $('xm-body').innerHTML = STATE.xm.map((x, i) => `<tr>
       <td>${i + 1}</td>
       <td><input class="l" data-t="xm" data-i="${i}" data-f="loai" value="${esc(x.loai)}" placeholder="Chọn / gõ loại XM" list="dl-xm"></td>
-      ${num(i, 'mua', x.mua)}${num(i, 'ban', x.ban)}<td class="lech" id="lech-${i}">${lech(x)}</td>${num(i, 'hd', x.hd)}<td><input data-t="xm" data-i="${i}" data-f="culy" value="${esc(x.culy || '')}" inputmode="decimal" placeholder="km" style="width:60px"></td>${num(i, 'cuoc', x.cuoc)}
+      ${num(i, 'mua', x.mua)}${num(i, 'ban', x.ban)}<td class="lech"><input id="lech-${i}" class="${x.lechManual ? 'manual' : ''}" data-t="xm" data-i="${i}" data-f="lech" value="${esc(lech(x))}" inputmode="numeric" placeholder="tự tính" title="Tự tính = Giá bán ra − Giá mua vào. Gõ số để sửa tay; xoá trống để quay về tự tính."></td>${num(i, 'hd', x.hd)}<td><input data-t="xm" data-i="${i}" data-f="culy" value="${esc(x.culy || '')}" inputmode="decimal" placeholder="km" style="width:60px"></td>${num(i, 'cuoc', x.cuoc)}
       <td><input class="l" data-t="xm" data-i="${i}" data-f="gc" value="${esc(x.gc)}"></td>
       <td>${STATE.xm.length > 1 ? `<span class="del" data-del="xm" data-i="${i}">✕</span>` : ''}</td>
     </tr>`).join('');
@@ -223,8 +226,12 @@
   function init() {
     loadDraft(); applyFont(); loadCustomers(); loadXmTypes(); apply();
     $('form').addEventListener('input', (e) => {
-      if (e.target.matches('input[data-t]')) { const t = e.target.dataset.t, i = +e.target.dataset.i, f = e.target.dataset.f; if (STATE[t] && STATE[t][i]) STATE[t][i][f] = e.target.value; if (t === 'xm' && (f === 'mua' || f === 'ban')) { const c = $('lech-' + i); if (c) c.textContent = lech(STATE.xm[i]); } renderDoc(); saveDraft(); return; }
+      if (e.target.matches('input[data-t]')) { const t = e.target.dataset.t, i = +e.target.dataset.i, f = e.target.dataset.f; if (STATE[t] && STATE[t][i]) STATE[t][i][f] = e.target.value; if (t === 'xm' && f === 'lech') { const x = STATE.xm[i]; x.lechManual = !!e.target.value.trim(); e.target.classList.toggle('manual', x.lechManual); }
+        if (t === 'xm' && (f === 'mua' || f === 'ban')) { const x = STATE.xm[i], c = $('lech-' + i); if (c && !x.lechManual) { x.lech = lechAuto(x); c.value = x.lech; } } renderDoc(); saveDraft(); return; }
       if (e.target.id && e.target.id.startsWith('f-')) sync();
+    });
+    $('form').addEventListener('focusout', (e) => {
+      if (e.target.matches('input[data-f="lech"]')) { const x = STATE.xm[+e.target.dataset.i]; if (x) { if (!x.lechManual) x.lech = lechAuto(x); else x.lech = signed(x.lech); e.target.value = lech(x); saveDraft(); } }
     });
     $('form').addEventListener('click', (e) => {
       const d = e.target.dataset;

@@ -124,4 +124,6 @@ label.checkbox input{width:auto;margin:0}
 .doc .xm-tbl td:nth-child(2){min-width:36mm}
 .doc .xm-tbl th:last-child,.doc .xm-tbl td:last-child{min-width:16mm}
 
-.mtbl td.lech{text-align:right;font-weight:600;color:#0a6b3d;background:#f3f8f5;white-space:nowrap;padding:0 6px}
+.mtbl td.lech{background:#f3f8f5}
+.mtbl td.lech input{text-align:right;font-weight:600;color:#0a6b3d;background:transparent}
+.mtbl td.lech input.manual{color:#b45309;background:#fff7e6}
