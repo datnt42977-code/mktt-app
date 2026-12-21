@@ -161,7 +161,6 @@
   // Chiều cao dòng bảng đơn giá như Word: 3 dòng mác 19.6 / 22.6 / 19.9pt, các dòng phụ gia 19.85pt
   const MAC_H = [19.6, 22.6, 19.9];
   function pageHTML(p, which) {
-    const now = new Date();
     const foot = '<img class="foot" src="assets/footer-banner.png" alt="">';
     if (which === 1) {
       const macRows = p.mac.map((m, i) => `<tr style="height:${MAC_H[i] || 19.9}pt"><td>${pad2(i + 1)}</td><td class="mac">${esc(m.m)}</td><td>${esc(m.s)}</td><td>${money(m.cn)}</td><td>${money(m.hd)}</td><td>${m.gc ? esc(m.gc) : diffCN(m.cn, m.hd)}</td></tr>`).join('');
@@ -207,7 +206,7 @@
         <tbody>${ckRows}</tbody></table>
       <div class="ln h" style="margin-top:5.2pt">VI/ Ý KIẾN</div>
       ${ykLines}
-      <div class="ln date" style="margin-top:12.9pt;margin-bottom:6.6pt">TP HCM, Ngày ${now.getDate()} tháng ${now.getMonth() + 1} năm ${now.getFullYear()}</div>
+      <div class="ln date" style="margin-top:12.9pt;margin-bottom:6.6pt">TP HCM, Ngày ....... tháng ....... năm ...........</div>
       <div class="sign">
         <div style="width:170.25pt"><div>TỔNG GIÁM ĐỐC</div><div class="gap"></div><div>LÊ THANH TÂM</div></div>
         <div style="width:170.65pt"><div>PHÒNG KINH DOANH</div><div class="gap"></div><div>NGUYỄN THỊ BÉ</div></div>
