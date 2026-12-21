@@ -301,7 +301,8 @@
       const last = g[g.length - 1];
       if (last && last.key === key) last.rows.push(r); else g.push({ key, rows: [r] });
     });
-    return g.map(x => x.rows);
+    // khách không có giá ở dòng nào → không làm phiếu (anh Đạt: dòng nào có giá trị thì ra 1 phiếu)
+    return g.map(x => x.rows).filter(rows => rows.some(hasPrice));
   }
   function renderBulk() {
     const body = $('bulk-body'); if (!body) return;
@@ -334,20 +335,17 @@
   }
   function showBulk() { const d = $('bulk'); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); } }
   function bulkMsg(t, err) { const m = $('bulk-msg'); m.textContent = t || ''; m.className = 'bulk-msg' + (err ? ' err' : ''); m.hidden = !t; }
+  // 21/12/2026: mỗi lần đọc ảnh / tách danh sách = THAY danh sách mới (không cộng dồn với lần đọc trước → hết bị 19 phiếu cho 9 dòng)
   function addBulkRows(rows, how) {
     if (!rows.length) { bulkMsg('Không tách được khách nào. Mỗi dòng 1 khách: tên, giá công nợ, giá xuất HĐ.', true); return; }
-    const onlyEmpty = BULK.every(r => !String(r.kh || '').trim());
-    if (onlyEmpty) BULK = [];
-    // khách đã có trong bảng (cùng tên + công trình + mác) → cập nhật dòng cũ, không nhân đôi khi đọc lại cùng 1 danh sách
-    fixRows();
-    const kk = (r) => [r.kh, r.ct, r.mac].map(x => String(x || '').trim().toUpperCase()).join('|');
-    let upd = 0;
-    rows.map(toRow).forEach(r => { const i = BULK.findIndex(b => kk(b) === kk(r)); if (i >= 0) { BULK[i] = r; upd++; } else BULK.push(r); });
+    BULK = rows.map(toRow); fixRows();
     saveBulk(); renderBulk();
-    const miss = rows.filter(r => !r.cn || !r.hd).length;
+    const n = bulkGroups().length, skip = noPriceNames();
     showBulk(); const pv = $('bulk-pv'); if (pv) { pv.hidden = false; pv.open = true; renderBulkPreview(); }
-    bulkMsg(`✅ ${how} ${rows.length} dòng → ${bulkGroups().length} phiếu.` + (upd ? ` (${upd} khách đã có trong bảng → cập nhật, không thêm trùng)` : '') + (miss ? ` ${miss} dòng thiếu giá, anh xem lại bảng dưới.` : ' Phiếu từng khách đã hiện ở mục 👀 Xem trước bên dưới, anh kiểm tra rồi bấm Xuất.'));
+    bulkMsg(`✅ ${how} ${rows.length} dòng → ${n} phiếu.` + (skip.length ? ` ${skip.length} dòng không có giá nên không làm phiếu: ${skip.join(', ')} (điền giá vào bảng là có phiếu).` : '') + ' Phiếu từng khách đã hiện ở mục 👀 Xem trước bên dưới, anh kiểm tra rồi bấm Xuất.');
   }
+  const hasPrice = (r) => !!(digits(r.cn) || digits(r.hd));
+  function noPriceNames() { const ok = new Set(BULK.filter(hasPrice).map(r => String(r.kh).trim().toUpperCase())); return [...new Set(BULK.filter(r => String(r.kh || '').trim() && !ok.has(String(r.kh).trim().toUpperCase())).map(r => String(r.kh).trim()))]; }
   function makeState(base, rows) {
     const S = JSON.parse(JSON.stringify(base)); delete S._id; migrateAddon(S);
     Object.assign(S, { ma_kh: '', cong_trinh: rows[0].ct || '', kh: String(rows[0].kh).trim(), dia_chi: '', mst: '', nguoi_dd: '', nguoi_lh: '',

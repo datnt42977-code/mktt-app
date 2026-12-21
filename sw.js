@@ -1,5 +1,5 @@
 // MKTT App service worker — cache launcher + module Báo Giá + ĐNTT + Phiếu KH (offline).
-const VERSION = 'v88'
+const VERSION = 'v89'
 const CACHE = 'mktt-app-' + VERSION;
 
 const ASSETS = [
