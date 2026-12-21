@@ -297,7 +297,8 @@
   function bulkGroups() {
     const g = [];
     BULK.filter(r => String(r.kh || '').trim()).forEach(r => {
-      const key = String(r.kh).trim().toUpperCase() + '|' + String(r.ct || '').trim().toUpperCase();
+      // khác MST = khác khách, dù tên giống nhau (21/12/2026: 6 khách bị gộp 1 phiếu vì tên đọc ra giống nhau)
+      const key = String(r.kh).trim().toUpperCase() + '|' + String(r.ct || '').trim().toUpperCase() + '|' + String(r.mst || '').replace(/\s/g, '');
       const last = g[g.length - 1];
       if (last && last.key === key) last.rows.push(r); else g.push({ key, rows: [r] });
     });
@@ -308,15 +309,15 @@
     const body = $('bulk-body'); if (!body) return;
     body.innerHTML = BULK.map((r, i) => `<tr>
       <td class="stt">${i + 1}</td>
-      <td><input class="l" data-b="kh" data-i="${i}" value="${esc(r.kh)}" placeholder="Tên khách"></td>
+      <td><input class="l" data-b="kh" data-i="${i}" value="${esc(r.kh)}" placeholder="Tên khách" style="min-width:210px"></td>
       <td><input data-b="mst" data-i="${i}" value="${esc(r.mst || '')}" style="min-width:96px"></td>
       <td><input class="l" data-b="dc" data-i="${i}" value="${esc(r.dc || '')}" placeholder="Địa chỉ" style="min-width:180px"></td>
-      <td><input class="l" data-b="ct" data-i="${i}" value="${esc(r.ct)}"></td>
-      <td><input data-b="mac" data-i="${i}" value="${esc(r.mac)}" placeholder="M250 R28 S10" style="min-width:84px"></td>
-      <td><input data-b="cn" data-i="${i}" value="${esc(r.cn)}" inputmode="numeric" placeholder="0"></td>
-      <td><input data-b="hd" data-i="${i}" value="${esc(r.hd)}" inputmode="numeric" placeholder="0"></td>
-      <td><input class="l" data-b="gc" data-i="${i}" value="${esc(r.gc)}" placeholder="Tự tính chênh lệch"></td>
-      <td><input class="l" data-b="tt" data-i="${i}" value="${esc(r.tt || '')}" placeholder="Thanh Toán Trước" style="min-width:120px"></td>
+      <td><input class="l" data-b="ct" data-i="${i}" value="${esc(r.ct)}" style="min-width:110px"></td>
+      <td><input data-b="mac" data-i="${i}" value="${esc(r.mac)}" placeholder="M250 R28 S10" style="min-width:112px"></td>
+      <td><input data-b="cn" data-i="${i}" value="${esc(r.cn)}" inputmode="numeric" placeholder="0" style="min-width:92px"></td>
+      <td><input data-b="hd" data-i="${i}" value="${esc(r.hd)}" inputmode="numeric" placeholder="0" style="min-width:92px"></td>
+      <td><input class="l" data-b="gc" data-i="${i}" value="${esc(r.gc)}" placeholder="Tự tính" style="min-width:90px"></td>
+      <td><input class="l" data-b="tt" data-i="${i}" value="${esc(r.tt || '')}" placeholder="Thanh Toán Trước" style="min-width:140px"></td>
       <td><span class="del" data-bdel="${i}">✕</span></td>
     </tr>`).join('') || '<tr><td colspan="11" style="padding:12px;color:#789">Chưa có khách nào. Dán danh sách vào ô trên rồi bấm “Tách danh sách”.</td></tr>';
     updBulkBtn(); schedPreview();
