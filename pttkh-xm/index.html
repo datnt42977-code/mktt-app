@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Phiếu XM">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=62">
+<link rel="stylesheet" href="styles.css?v=63">
 </head>
 <body>
 
@@ -63,7 +63,7 @@
     <legend>II. Đơn giá xi măng (VNĐ/tấn)</legend>
     <div class="tbl-scroll">
       <table class="mtbl">
-        <thead><tr><th>STT</th><th>Chủng loại XM</th><th>Giá mua vào</th><th>Giá bán ra</th><th>Giá xuất HĐ</th><th>Cự ly VC (km)</th><th>Cước vận chuyển</th><th>Ghi chú</th><th></th></tr></thead>
+        <thead><tr><th>STT</th><th>Chủng loại XM</th><th>Giá mua vào</th><th>Giá bán ra</th><th>Lệch giá<br>(trước cước VC)</th><th>Giá xuất HĐ</th><th>Cự ly VC (km)</th><th>Cước vận chuyển</th><th>Ghi chú</th><th></th></tr></thead>
         <tbody id="xm-body"></tbody>
       </table>
     </div>
@@ -119,7 +119,7 @@
 
 <script src="../vendor/html2pdf.bundle.min.js"></script>
 <script src="../shared/gemini-ocr.js"></script>
-<script src="app.js?v=65"></script>
+<script src="app.js?v=66"></script>
 <script>
   window.addEventListener('load', () => {
     if (!window.MkttOCR) return;
