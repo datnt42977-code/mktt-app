@@ -278,7 +278,19 @@
   const BULK_KEY = 'pttkh-mktt-bulk-v1';
   let BULK = [];
   const VAT = () => (window.PttkhBulk && window.PttkhBulk.VAT_DEFAULT) || 'Thu VAT 25%';
-  function loadBulk() { try { const a = JSON.parse(localStorage.getItem(BULK_KEY) || '[]'); BULK = Array.isArray(a) ? a : []; } catch (_) { BULK = []; } }
+  function loadBulk() { try { const a = JSON.parse(localStorage.getItem(BULK_KEY) || '[]'); BULK = Array.isArray(a) ? a : []; } catch (_) { BULK = []; } fixRows(); }
+  // Danh sách đọc trước 21/12/2026: địa chỉ bị đưa vào cột Công trình → chuyển sang cột Địa chỉ; bỏ dòng trùng (cùng tên + địa chỉ + mác)
+  const ADDR_RE = /(ph[uư][oờ]ng|qu[aậ]n|đ[uư][oờ]ng|huy[eệ]n|th[aà]nh ph[oố]|\btp\b|t[iỉ]nh|t[aầ]ng\s|\d+\/\d+|^s[oố]\s*\d)/i;
+  function fixRows() {
+    let changed = false;
+    BULK.forEach(r => { if (!r.dc && r.ct && ADDR_RE.test(r.ct)) { r.dc = r.ct; r.ct = ''; changed = true; } if (/^TTT$/i.test(String(r.tt || '').trim())) { r.tt = 'Thanh Toán Trước'; changed = true; } });
+    // trùng = cùng tên khách + MST + mác (đọc lại cùng danh sách) → giữ bản đọc sau
+    const key = (r) => [r.kh, r.mst, r.mac].map(x => String(x || '').replace(/\s+/g, ' ').trim().toUpperCase()).join('|');
+    const seen = new Map(), outRows = [];
+    BULK.forEach(r => { if (!String(r.kh || '').trim()) { outRows.push(r); return; } const k = key(r); if (seen.has(k)) { outRows[seen.get(k)] = r; changed = true; } else { seen.set(k, outRows.length); outRows.push(r); } });
+    BULK = outRows;
+    if (changed) saveBulk();
+  }
   function saveBulk() { try { localStorage.setItem(BULK_KEY, JSON.stringify(BULK)); } catch (_) {} }
   const toRow = (r) => ({ kh: r.kh || '', ct: r.ct || '', mac: r.mac || '', cn: r.cn ? money(r.cn) : '', hd: r.hd ? money(r.hd) : '', gc: (r.gc && r.gc !== VAT()) ? r.gc : '', mst: r.mst || '', tt: r.tt || '', dc: r.dc || '' });
   // khách liền nhau cùng tên + cùng công trình = 1 phiếu (nhiều mác)
@@ -327,6 +339,7 @@
     const onlyEmpty = BULK.every(r => !String(r.kh || '').trim());
     if (onlyEmpty) BULK = [];
     // khách đã có trong bảng (cùng tên + công trình + mác) → cập nhật dòng cũ, không nhân đôi khi đọc lại cùng 1 danh sách
+    fixRows();
     const kk = (r) => [r.kh, r.ct, r.mac].map(x => String(x || '').trim().toUpperCase()).join('|');
     let upd = 0;
     rows.map(toRow).forEach(r => { const i = BULK.findIndex(b => kk(b) === kk(r)); if (i >= 0) { BULK[i] = r; upd++; } else BULK.push(r); });
@@ -363,15 +376,14 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
   }
-  function renderFiles(note) {
+  function renderFiles(note, saved) {
     const box = $('bulk-files'); if (!box) return;
     BULK_FILES.forEach(f => { if (!f.url) f.url = URL.createObjectURL(f.blob); });
     const canShare = isMobile() && navigator.canShare && (() => { try { return navigator.canShare({ files: BULK_FILES.map(f => new File([f.blob], f.name, { type: 'application/pdf' })) }); } catch (_) { return false; } })();
-    const canDir = !isMobile() && typeof window.showDirectoryPicker === 'function' && BULK_FILES.length > 1;
-    box.innerHTML = (canShare ? `<button type="button" class="bf-share" id="btn-bf-share">📤 Lưu / gửi ${BULK_FILES.length} file một lần</button>` : '')
+    const canDir = !saved && !isMobile() && typeof window.showDirectoryPicker === 'function' && BULK_FILES.length > 1;
+    panel((canShare ? `<button type="button" class="bf-share" id="btn-bf-share">📤 Lưu / gửi ${BULK_FILES.length} file một lần</button>` : '')
       + (canDir ? `<button type="button" class="bf-share" id="btn-bf-dir">📁 Lưu cả ${BULK_FILES.length} file vào 1 thư mục</button>` : '')
-      + `<div>${note || ''}</div><ol>` + BULK_FILES.map((f, i) => `<li><a href="${f.url}" download="${esc(f.name)}" target="_blank" rel="noopener">${esc(f.name)}</a></li>`).join('') + '</ol>';
-    box.hidden = !BULK_FILES.length;
+      + `<div>${note || ''}</div><ol>` + BULK_FILES.map((f, i) => `<li><a href="${f.url}" download="${esc(f.name)}" target="_blank" rel="noopener">${esc(f.name)}</a></li>`).join('') + '</ol>');
     const db = $('btn-bf-dir');
     if (db) db.onclick = async () => {
       try {
@@ -386,6 +398,11 @@
       catch (e) { if (e && e.name !== 'AbortError') alert('Không lưu được 1 lần, anh bấm từng file trong danh sách nha. (' + (e.message || e) + ')'); }
     };
   }
+  function panel(html) {
+    const box = $('bulk-files'); if (!box) return;
+    box.innerHTML = '<button type="button" class="bf-x" id="btn-bf-x" title="Đóng">✕</button>' + html; box.hidden = false;
+    $('btn-bf-x').onclick = () => { box.hidden = true; };
+  }
   async function exportBulk(only) {
     collect(); saveDraft();
     let groups = bulkGroups();
@@ -393,36 +410,46 @@
     const names = fileNames(groups);
     let idx = groups.map((_, i) => i);
     if (only != null) idx = [only];
+    // Máy tính (Chrome/Edge) + nhiều file: chọn thư mục NGAY lúc bấm (Chrome chặn tự tải nhiều file) → tạo xong file nào ghi luôn file đó
+    let dir = null;
+    if (idx.length > 1 && !isMobile() && typeof window.showDirectoryPicker === 'function') {
+      try { dir = await window.showDirectoryPicker({ id: 'pttkh-out', mode: 'readwrite', startIn: 'downloads' }); }
+      catch (e) { if (e && e.name === 'AbortError') return; dir = null; }
+    }
     const base = JSON.parse(JSON.stringify(STATE)), keep = STATE;
     const out = []; EXPORTING = true;
+    const barBtn = $('btn-bulk-bar'), barOld = barBtn ? barBtn.textContent : '';
+    if (barBtn) barBtn.disabled = true;
     await exportMode($('btn-bulk-pdf'), '⏳ Đang tạo...', async (q, say) => {
       try {
         for (let n = 0; n < idx.length; n++) {
           const i = idx[n];
-          say(`⏳ Đang tạo file ${n + 1}/${idx.length}...`);
+          const t = `⏳ Đang tạo file ${n + 1}/${idx.length}...`;
+          say(t); if (barBtn) barBtn.textContent = t;
+          panel(`<b>${t}</b><div class="bf-sub">${esc(names[i])}</div>`);
           STATE = makeState(base, groups[i]);
           renderDoc(); await waitImgs(q); await new Promise(r => setTimeout(r, 60));
           const ctx = {}; await capturePages(q, ctx);
-          out.push({ name: names[i], blob: ctx.pdf.output('blob') });
+          const f = { name: names[i], blob: ctx.pdf.output('blob') };
+          if (dir) { const h = await dir.getFileHandle(f.name, { create: true }); const w = await h.createWritable(); await w.write(f.blob); await w.close(); }
+          out.push(f);
           saveToHistory(true); rememberCustomer(STATE.kh);
         }
-      } finally { STATE = keep; renderDoc(); loadCustomers(); EXPORTING = false; }
+      } finally { STATE = keep; renderDoc(); loadCustomers(); EXPORTING = false; if (barBtn) { barBtn.disabled = false; barBtn.textContent = barOld; } }
     });
-    if (!out.length) return;
+    if (!out.length) { const b = $('bulk-files'); if (b) b.hidden = true; return; }
     BULK_FILES.forEach(f => { if (f.url) URL.revokeObjectURL(f.url); });
     BULK_FILES = out;
-    if (isMobile()) {
-      renderFiles(out.length > 1 ? 'Bấm nút xanh để lưu hết vào Tệp / gửi Zalo, hoặc bấm từng file:' : 'Bấm tên file để mở / lưu:');
+    if (dir) {
+      renderFiles(`✅ Đã lưu <b>${out.length} file</b> vào thư mục <b>“${esc(dir.name)}”</b>. Mở lại file nào thì bấm tên:`, true);
+    } else if (isMobile()) {
+      renderFiles(out.length > 1 ? '✅ Xong! Bấm nút xanh để lưu hết vào Tệp / gửi Zalo, hoặc bấm từng file:' : 'Bấm tên file để mở / lưu:');
       if (out.length === 1) downloadBlob(out[0].blob, out[0].name);
-    } else if (out.length > 1 && typeof window.showDirectoryPicker === 'function') {
-      // Chrome chặn tự tải nhiều file liên tiếp → bấm 1 nút chọn thư mục là lưu hết
-      renderFiles('Bấm nút xanh, chọn thư mục (vd Downloads) là lưu hết 1 lần. Hoặc bấm từng file:');
     } else {
       for (const f of out) { downloadBlob(f.blob, f.name); await new Promise(r => setTimeout(r, 450)); }
-      renderFiles(out.length > 1 ? 'Đã tải về máy. Nếu trình duyệt hỏi “cho phép tải nhiều file” thì anh bấm Cho phép. Tải lại file nào thì bấm tên:' : 'Đã tải về. Tải lại thì bấm tên:');
+      renderFiles(out.length > 1 ? '✅ Đã tải về máy. Nếu trình duyệt hỏi “cho phép tải nhiều file” thì anh bấm Cho phép. Thiếu file nào thì bấm tên:' : '✅ Đã tải về. Tải lại thì bấm tên:');
     }
     bulkMsg(`✅ Đã tạo ${out.length} file PDF (mỗi khách 1 file). Từng phiếu cũng đã lưu trong 🕘 Lịch sử.`);
-    if (only == null) showBulk();
   }
 
   // ---------- Xem trước từng phiếu (21/12/2026) ----------

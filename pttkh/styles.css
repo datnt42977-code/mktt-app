@@ -174,3 +174,7 @@ body.has-bulk-bar{padding-bottom:80px}
 .bpv-wrap .doc{margin:0 auto}
 @media(max-width:640px){ .bpv-wrap{--pv-scale:.62} .bpv-wrap .doc{margin-bottom:calc(-2 * 297mm * .38)} }
 .btbl tr.hl td{background:#fff3c4 !important;transition:background .3s}
+
+.bulk-files{position:fixed;right:12px;bottom:72px;width:min(420px,calc(100% - 24px));max-height:62vh;overflow:auto;z-index:60;background:#fff;border:1.5px solid #0a7d33;box-shadow:0 10px 30px rgba(0,0,0,.18);margin:0;padding:14px 14px 10px}
+.bulk-files .bf-x{position:sticky;top:0;float:right;border:0;background:#eef3ef;border-radius:999px;width:28px;height:28px;cursor:pointer;font-size:14px;margin:-4px -4px 0 6px}
+.bulk-files .bf-sub{color:#567;font-size:12px;margin-top:4px;word-break:break-all}

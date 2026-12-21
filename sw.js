@@ -1,5 +1,5 @@
 // MKTT App service worker — cache launcher + module Báo Giá + ĐNTT + Phiếu KH (offline).
-const VERSION = 'v87'
+const VERSION = 'v88'
 const CACHE = 'mktt-app-' + VERSION;
 
 const ASSETS = [
@@ -86,7 +86,7 @@ self.addEventListener('fetch', (e) => {
       fetch(e.request).then((res) => {
         if (res.ok) { const c = res.clone(); caches.open(CACHE).then((k) => k.put(e.request, c)); }
         return res;
-      }).catch(() => caches.match(e.request).then((hit) => hit || caches.match('index.html')))
+      }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || caches.match('index.html')))
     );
     return;
   }
