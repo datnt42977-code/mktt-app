@@ -339,10 +339,13 @@
   function addBulkRows(rows, how) {
     if (!rows.length) { bulkMsg('Không tách được khách nào. Mỗi dòng 1 khách: tên, giá công nợ, giá xuất HĐ.', true); return; }
     BULK = rows.map(toRow); fixRows();
+    // dòng không có giá: bỏ hẳn khỏi bảng (anh Đạt 21/12/2026: "không có giá thì đừng làm")
+    const skip = noPriceNames();
+    if (skip.length) { const bad = new Set(skip.map(x => x.toUpperCase())); BULK = BULK.filter(r => !bad.has(String(r.kh || '').trim().toUpperCase())); }
     saveBulk(); renderBulk();
-    const n = bulkGroups().length, skip = noPriceNames();
+    const n = bulkGroups().length;
     showBulk(); const pv = $('bulk-pv'); if (pv) { pv.hidden = false; pv.open = true; renderBulkPreview(); }
-    bulkMsg(`✅ ${how} ${rows.length} dòng → ${n} phiếu.` + (skip.length ? ` ${skip.length} dòng không có giá nên không làm phiếu: ${skip.join(', ')} (điền giá vào bảng là có phiếu).` : '') + ' Phiếu từng khách đã hiện ở mục 👀 Xem trước bên dưới, anh kiểm tra rồi bấm Xuất.');
+    bulkMsg(`✅ ${how} ${rows.length} dòng → ${n} phiếu.` + (skip.length ? ` Đã bỏ ${skip.length} dòng không có giá: ${skip.join(', ')}.` : '') + ' Phiếu từng khách đã hiện ở mục 👀 Xem trước bên dưới, anh kiểm tra rồi bấm Xuất.');
   }
   const hasPrice = (r) => !!(digits(r.cn) || digits(r.hd));
   function noPriceNames() { const ok = new Set(BULK.filter(hasPrice).map(r => String(r.kh).trim().toUpperCase())); return [...new Set(BULK.filter(r => String(r.kh || '').trim() && !ok.has(String(r.kh).trim().toUpperCase())).map(r => String(r.kh).trim()))]; }
