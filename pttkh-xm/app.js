@@ -13,7 +13,7 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const digits = (s) => String(s || '').replace(/\D/g, '');
   const money = (s) => { const n = parseInt(digits(s)); return n ? n.toLocaleString('vi-VN') : ''; };
-  // Lệch giá (trước cước VC) = Giá bán ra − Giá mua vào; chỉ tính khi có đủ 2 giá
+  // Lệch giá = Giá bán ra − Giá mua vào; chỉ tính khi có đủ 2 giá
   // Tự tính mặc định; anh Đạt gõ tay vào ô thì giữ số gõ tay (lechManual), xoá trống ô thì quay về tự tính
   const signed = (s) => { const n = parseInt(digits(s)); return n ? (/^\s*-/.test(String(s)) ? '-' : '') + n.toLocaleString('vi-VN') : ''; };
   const lechAuto = (x) => { const m = parseInt(digits(x.mua)), b = parseInt(digits(x.ban)); if (!m || !b) return ''; const d = b - m; return (d < 0 ? '-' : '') + Math.abs(d).toLocaleString('vi-VN'); };
@@ -40,7 +40,7 @@
     $('xm-body').innerHTML = STATE.xm.map((x, i) => `<tr>
       <td>${i + 1}</td>
       <td><input class="l" data-t="xm" data-i="${i}" data-f="loai" value="${esc(x.loai)}" placeholder="Chọn / gõ loại XM" list="dl-xm"></td>
-      ${num(i, 'mua', x.mua)}${num(i, 'ban', x.ban)}<td class="lech"><input id="lech-${i}" class="${x.lechManual ? 'manual' : ''}" data-t="xm" data-i="${i}" data-f="lech" value="${esc(lech(x))}" inputmode="numeric" placeholder="tự tính" title="Tự tính = Giá bán ra − Giá mua vào. Gõ số để sửa tay; xoá trống để quay về tự tính."></td>${num(i, 'hd', x.hd)}<td><input data-t="xm" data-i="${i}" data-f="culy" value="${esc(x.culy || '')}" inputmode="decimal" placeholder="km" style="width:60px"></td>${num(i, 'cuoc', x.cuoc)}
+      ${num(i, 'mua', x.mua)}${num(i, 'ban', x.ban)}${num(i, 'hd', x.hd)}<td><input data-t="xm" data-i="${i}" data-f="culy" value="${esc(x.culy || '')}" inputmode="decimal" placeholder="km" style="width:60px"></td>${num(i, 'cuoc', x.cuoc)}<td class="lech"><input id="lech-${i}" class="${x.lechManual ? 'manual' : ''}" data-t="xm" data-i="${i}" data-f="lech" value="${esc(lech(x))}" inputmode="numeric" placeholder="tự tính" title="Tự tính = Giá bán ra − Giá mua vào. Gõ số để sửa tay; xoá trống để quay về tự tính."></td>
       <td><input class="l" data-t="xm" data-i="${i}" data-f="gc" value="${esc(x.gc)}"></td>
       <td>${STATE.xm.length > 1 ? `<span class="del" data-del="xm" data-i="${i}">✕</span>` : ''}</td>
     </tr>`).join('');
@@ -128,7 +128,7 @@
     const p = STATE;
     const now = new Date();
     const xmAny = p.xm.filter(x => x.loai || x.mua || x.ban || x.hd || x.culy || x.cuoc || x.gc);
-    const xmRows = (xmAny.length ? xmAny : [newXm()]).map((x, i) => `<tr><td>${('0' + (i + 1)).slice(-2)}</td><td class="l">${esc(x.loai)}</td><td class="n">${money(x.mua)}</td><td class="n">${money(x.ban)}</td><td class="n">${lech(x)}</td><td class="n">${money(x.hd)}</td><td>${esc(String(x.culy || '').replace(/\s*km\s*$/i, ''))}${x.culy ? ' km' : ''}</td><td class="n">${money(x.cuoc)}</td><td class="l">${esc(x.gc)}</td></tr>`).join('');
+    const xmRows = (xmAny.length ? xmAny : [newXm()]).map((x, i) => `<tr><td>${('0' + (i + 1)).slice(-2)}</td><td class="l">${esc(x.loai)}</td><td class="n">${money(x.mua)}</td><td class="n">${money(x.ban)}</td><td class="n">${money(x.hd)}</td><td>${esc(String(x.culy || '').replace(/\s*km\s*$/i, ''))}${x.culy ? ' km' : ''}</td><td class="n">${money(x.cuoc)}</td><td class="n">${lech(x)}</td><td class="l">${esc(x.gc)}</td></tr>`).join('');
     const ckAny = p.ck.filter(c => c.ng || c.cv || c.sdt || c.dg || c.gc);
     const ckRows = (ckAny.length ? ckAny : [{}]).map((c, i) => `<tr><td>${('0' + (i + 1)).slice(-2)}</td><td class="l">${esc(c.ng || '')}</td><td class="l">${esc(c.cv || '')}</td><td>${esc(c.sdt || '')}</td><td class="n">${money(c.dg)}</td><td class="l">${esc(c.gc || '')}</td></tr>`).join('');
     const head = `<div class="d-head kh-head"><div class="co">${CO_NAME}<div class="addr">${CO_ADDR}</div></div></div>`;
@@ -147,7 +147,7 @@
       <div class="r"><b>Địa điểm nhận hàng:</b> ${esc(p.dd_nhan)}</div>
       <div class="r"><b>Khối lượng dự kiến:</b> ${esc(p.kl_dk)}${p.kl_dk ? ' tấn' : ''}</div>
       <div class="st">II. Đơn giá xi măng (VNĐ/tấn)</div>
-      <table class="xm-tbl"><thead><tr><th>STT</th><th>Chủng loại XM</th><th>Giá mua vào</th><th>Giá bán ra</th><th>Lệch giá (trước cước VC)</th><th>Giá xuất HĐ</th><th>Cự ly VC</th><th>Cước vận chuyển</th><th>Ghi chú</th></tr></thead><tbody>${xmRows}</tbody></table>
+      <table class="xm-tbl"><thead><tr><th>STT</th><th>Chủng loại XM</th><th>Giá mua vào</th><th>Giá bán ra</th><th>Giá xuất HĐ</th><th>Cự ly VC</th><th>Cước vận chuyển</th><th>Lệch giá</th><th>Ghi chú</th></tr></thead><tbody>${xmRows}</tbody></table>
       <div class="st">III. Hình thức thanh toán</div>
       <div class="r"><b>Hình thức thanh toán:</b> ${esc(p.tt_ht)}</div>
       <div class="r"><b>Thời hạn thanh toán:</b> ${esc(p.tt_th)}</div>
