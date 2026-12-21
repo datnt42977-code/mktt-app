@@ -149,3 +149,28 @@ label.checkbox input{width:auto;margin:0}
 .bulk-bar .bb-go{background:#0a7d33;color:#fff}
 body.has-bulk-bar{padding-bottom:80px}
 @media print{.bulk-bar{display:none!important}}
+
+/* ---- Xem trước nhiều khách (21/12/2026) ---- */
+.btn-see{display:block;width:100%;margin-top:10px;padding:12px;background:#fff;border:1.5px solid #0a7d33;color:#0a7d33;border-radius:13px;font-weight:750;font-size:15px;cursor:pointer;font-family:inherit}
+.btn-see:disabled{opacity:.5}
+.bulk-files{margin:10px 0 0;padding:10px;border:1px solid #cfe3d5;background:#f5faf6;border-radius:11px;font-size:13px}
+.bulk-files .bf-share{display:block;width:100%;padding:12px;margin:0 0 8px;background:#0a7d33;color:#fff;border:0;border-radius:10px;font-weight:750;font-size:15px;font-family:inherit}
+.bulk-files ol{margin:4px 0 0;padding-left:22px;max-height:220px;overflow:auto}
+.bulk-files li{margin:3px 0}
+.bulk-files a{color:#0a6b3d;word-break:break-all}
+#bulk-pv{margin:22px auto 0;max-width:640px;border:1px solid #cfe3d5;border-radius:14px;background:#f7faf8}
+#bulk-pv>summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:800;color:#0a7d33;font-size:15px;display:flex;align-items:center;gap:8px;position:sticky;top:0;background:#f7faf8;z-index:3;border-radius:14px}
+#bulk-pv>summary::-webkit-details-marker{display:none}
+#bulk-pv>summary::after{content:"▾";margin-left:auto;color:#8a9}
+#bulk-pv[open]>summary::after{content:"▴"}
+.bpv-hint{font-size:12px;color:#678;margin:0 14px 8px}
+.bpv-item{margin:0 0 18px;padding:0 6px}
+.bpv-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;background:#fff;border:1px solid #dbe8df;border-radius:11px;margin:0 0 8px;font-size:13px}
+.bpv-bar .n{background:#0a7d33;color:#fff;border-radius:999px;padding:2px 9px;font-weight:750;font-size:12px}
+.bpv-bar .k{font-weight:750;color:#223;flex:1;min-width:140px}
+.bpv-bar .w{color:#b45309;background:#fff7e6;border-radius:6px;padding:2px 6px;font-size:11.5px}
+.bpv-bar button{border:1px solid #cfe3d5;background:#f5faf6;color:#0a6b3d;border-radius:8px;padding:6px 9px;font-size:12.5px;cursor:pointer;font-family:inherit}
+.bpv-wrap{--pv-scale:1;overflow:auto}
+.bpv-wrap .doc{margin:0 auto}
+@media(max-width:640px){ .bpv-wrap{--pv-scale:.62} .bpv-wrap .doc{margin-bottom:calc(-2 * 297mm * .38)} }
+.btbl tr.hl td{background:#fff3c4 !important;transition:background .3s}

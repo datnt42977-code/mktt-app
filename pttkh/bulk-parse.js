@@ -111,15 +111,20 @@
 
   // Dòng copy từ Excel nhiều cột (Tab): MST | NV | Tên khách | Giá CN | Giá HĐ | Hình thức thanh toán
   const MST_RE = /^\d{9,14}(?:-[\w]+)?$/, NV_RE = /^(mr|ms|mrs|nv|a\.|c\.|anh|chị)\b/i, TT_RE = /(thanh\s*to[aá]n|c[oô]ng\s*n[oợ]|tr[aả]\s*tr[uư][oớ]c|tr[aả]\s*sau)/i;
+  // viết tắt hình thức thanh toán trong bảng Excel: TTT = Thanh Toán Trước
+  const TT_SHORT = /^(TTT|TTS|CN)$/i;
+  function normTT(x) { const t = clean(x); if (/^TTT$/i.test(t)) return 'Thanh Toán Trước'; if (/^CN$/i.test(t)) return 'Công Nợ'; return t; }
+  const DC_RE = /(ph[uư][oờ]ng|qu[aậ]n|đ[uư][oờ]ng|x[aã]|huy[eệ]n|th[aà]nh ph[oố]|tp|t[iỉ]nh|[aấ]p\s|t[aầ]ng\s|l[oô]\s|\d+\/\d+|^s[oố]\s*\d)/i;
   // Excel hay làm mất số 0 đầu MST: 9 chữ số -> thêm 0 cho đủ 10
   function fixMst(x) { let m = String(x || '').replace(/\s/g, ''); if (/^\d{9}(-|$)/.test(m)) m = '0' + m; return m; }
   function parseCols(line) {
     const c = line.split('\t').map(clean); if (c.filter(Boolean).length < 2) return null;
-    const r = { kh: '', ct: '', mac: '', cn: 0, hd: 0, gc: '', mst: '', tt: '' }; const money = [];
+    const r = { kh: '', ct: '', mac: '', cn: 0, hd: 0, gc: '', mst: '', tt: '', dc: '' }; const money = [];
     c.forEach(x => {
       if (!x) return;
       if (!r.mst && MST_RE.test(x.replace(/\s/g, ''))) r.mst = fixMst(x);
-      else if (TT_RE.test(x) && !r.tt) r.tt = x;
+      else if ((TT_RE.test(x) || TT_SHORT.test(x)) && !r.tt) r.tt = normTT(x);
+      else if (r.kh && !r.dc && DC_RE.test(x) && x.length > 8) r.dc = x;
       else if (/^[\d.,\s]+(đ|vnđ)?$/i.test(x) && normMoney(x) >= MIN_PRICE) money.push(normMoney(x));
       else if (MAC_RE.test(' ' + x) && x.length < 20) r.mac = fmtMac(x);
       else if (NV_RE.test(x) && x.length < 20) r.nv = x;
@@ -140,7 +145,7 @@
     const list = (d && Array.isArray(d.rows)) ? d.rows : [];
     return finish(list.map(r => ({
       kh: clean(r.kh).toUpperCase(), ct: clean(r.cong_trinh), mac: fmtMac(r.mac),
-      cn: normMoney(r.cn), hd: normMoney(r.hd), gc: clean(r.gc), mst: fixMst(r.mst), tt: clean(r.tt),
+      cn: normMoney(r.cn), hd: normMoney(r.hd), gc: clean(r.gc), mst: fixMst(r.mst), tt: normTT(r.tt), dc: clean(r.dia_chi),
     })).filter(r => r.kh || r.cn || r.hd || r.mac));
   }
 

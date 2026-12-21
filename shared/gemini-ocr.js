@@ -71,6 +71,7 @@ QUY TẮC BẮT BUỘC:
 6. gc = ghi chú của dòng đó nếu có (VD "Thu VAT 25%", "gửi giá 50k"), không có để rỗng.
 7. mst = MÃ SỐ THUẾ của khách nếu có (cột số 9-14 chữ số, có thể kèm hậu tố như -XNBB), chép đúng như ghi; không có để rỗng.
 8. tt = HÌNH THỨC THANH TOÁN của dòng nếu có (VD "THANH TOÁN TRƯỚC", "THANH TOÁN SAU KHI CẤP", "CÔNG NỢ 30 NGÀY"), chép đúng như ghi; không có để rỗng.
+8b. dia_chi = ĐỊA CHỈ của khách (số nhà, đường, phường, quận/huyện, tỉnh/TP) nếu có, chép đúng đủ như ghi; không có để rỗng. Không đưa địa chỉ vào cong_trinh. Viết tắt TTT ở cột thanh toán nghĩa là "Thanh Toán Trước".
 9. Cột tên nhân viên kinh doanh (VD "MR Đạt", "MR Đạt CN") KHÔNG phải tên khách — bỏ qua.
 10. Giá của dòng nào lấy ĐÚNG trên dòng đó (dò ngang theo hàng), đọc kỹ từng chữ số — các dòng giá gần giống nhau (1705000 / 1685000) rất dễ nhầm.
 11. so_dong = đếm TRƯỚC tổng số dòng khách nhìn thấy (kể cả dòng không có giá). rows PHẢI có đủ từng ấy dòng, theo đúng thứ tự từ trên xuống — không được bỏ sót dòng nào.
@@ -145,10 +146,11 @@ QUY TẮC BẮT BUỘC:
               hd: { type: 'STRING', description: 'Đơn giá xuất hoá đơn, chỉ chữ số' },
               gc: { type: 'STRING', description: 'Ghi chú của dòng, không có thì rỗng' },
               mst: { type: 'STRING', description: 'Mã số thuế, chép đúng; không có thì rỗng' },
-              tt: { type: 'STRING', description: 'Hình thức thanh toán, chép đúng; không có thì rỗng' }
+              tt: { type: 'STRING', description: 'Hình thức thanh toán, chép đúng; không có thì rỗng' },
+              dia_chi: { type: 'STRING', description: 'Địa chỉ khách hàng, chép đúng đủ; không có thì rỗng' }
             },
-            required: ['kh', 'cong_trinh', 'mac', 'cn', 'hd', 'gc', 'mst', 'tt'],
-            propertyOrdering: ['kh', 'cong_trinh', 'mac', 'cn', 'hd', 'gc', 'mst', 'tt']
+            required: ['kh', 'dia_chi', 'cong_trinh', 'mac', 'cn', 'hd', 'gc', 'mst', 'tt'],
+            propertyOrdering: ['kh', 'mst', 'dia_chi', 'cong_trinh', 'mac', 'cn', 'hd', 'gc', 'tt']
           }
         }
       },

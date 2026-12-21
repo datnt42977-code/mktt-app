@@ -45,7 +45,7 @@
       <div id="bulk-msg" class="bulk-msg" hidden></div>
       <div class="tbl-scroll">
         <table class="mtbl btbl">
-          <thead><tr><th>#</th><th>Khách hàng</th><th>MST</th><th>Công trình</th><th>Mác</th><th>Giá công nợ</th><th>Giá xuất HĐ</th><th>Ghi chú</th><th>Thanh toán</th><th></th></tr></thead>
+          <thead><tr><th>#</th><th>Khách hàng</th><th>MST</th><th>Địa chỉ</th><th>Công trình</th><th>Mác</th><th>Giá công nợ</th><th>Giá xuất HĐ</th><th>Ghi chú</th><th>Thanh toán</th><th></th></tr></thead>
           <tbody id="bulk-body"></tbody>
         </table>
       </div>
@@ -53,8 +53,10 @@
         <button type="button" id="btn-bulk-add">＋ Thêm khách</button>
         <button type="button" id="btn-bulk-clear">🗑 Xoá hết</button>
       </div>
-      <button type="button" id="btn-bulk-pdf" class="btn-primary">⬇️ Tạo PDF hàng loạt</button>
-      <p class="bulk-note">Ra <b>1 file PDF</b>, mỗi khách 1 phiếu riêng (2 trang A4 như mẫu). Thanh toán, phụ gia, chiết khấu, người ký lấy theo phiếu đang mở bên dưới. Ghi chú (mặc định “Thu VAT 25%”) nằm ở cột Ghi chú bảng đơn giá, cạnh giá xuất HĐ. Từng phiếu được lưu vào 🕘 Lịch sử để mở lại sửa riêng.</p>
+      <button type="button" id="btn-bulk-see" class="btn-see">👀 Xem trước từng phiếu</button>
+      <button type="button" id="btn-bulk-pdf" class="btn-primary">⬇️ Xuất PDF hàng loạt</button>
+      <div id="bulk-files" class="bulk-files" hidden></div>
+      <p class="bulk-note">Mỗi khách ra <b>1 file PDF riêng</b>, tên <b>PTTKH_TENKHACHHANG.pdf</b> (2 trang A4 như mẫu). Kiểm tra từng phiếu ở mục 👀 Xem trước bên dưới trước khi xuất. Thanh toán, phụ gia, chiết khấu, người ký lấy theo phiếu đang mở bên dưới. Ghi chú (mặc định “Thu VAT 25%”) nằm ở cột Ghi chú bảng đơn giá, cạnh giá xuất HĐ. Từng phiếu được lưu vào 🕘 Lịch sử để mở lại sửa riêng.</p>
     </div>
   </details>
 
@@ -154,13 +156,20 @@
 <!-- PREVIEW A4 -->
 <div id="bulk-bar" class="bulk-bar" hidden>
   <span id="bulk-bar-n"></span>
-  <button type="button" id="btn-bulk-bar-see" class="bb-see">Xem bảng</button>
-  <button type="button" id="btn-bulk-bar" class="bb-go">⬇️ Xuất PDF tổng</button>
+  <button type="button" id="btn-bulk-bar-see" class="bb-see">👀 Xem phiếu</button>
+  <button type="button" id="btn-bulk-bar" class="bb-go">⬇️ Xuất từng file</button>
 </div>
 
 <div id="preview-wrap">
   <div id="quote" class="doc"></div>
 </div>
+
+<!-- XEM TRƯỚC NHIỀU KHÁCH: mỗi khách 1 phiếu -->
+<details id="bulk-pv" hidden>
+  <summary id="bulk-pv-sum">📑 Xem trước phiếu nhiều khách</summary>
+  <p class="bpv-hint">Sửa trong bảng “Nhập nhiều khách” là phiếu ở đây đổi theo. Phụ gia, chiết khấu, người ký lấy theo phiếu đang mở ở trên.</p>
+  <div id="bulk-pv-list"></div>
+</details>
 
 <script src="../vendor/html2pdf.bundle.min.js"></script>
 <script src="../shared/gemini-ocr.js"></script>

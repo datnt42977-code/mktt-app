@@ -101,7 +101,7 @@
     saveDraft();
   }
   function syncTtPick() { const v = String(STATE.tt_ht || '').trim(); const rs = document.querySelectorAll('input[name=tt_pick]'); let hit = false; rs.forEach(r => { if (r.value && r.value === v) { r.checked = true; hit = true; } }); if (!hit) rs.forEach(r => { r.checked = !r.value; }); }
-  function sync() { collect(); syncTtPick(); renderDoc(); saveDraft(); }
+  function sync() { collect(); syncTtPick(); renderDoc(); saveDraft(); if (typeof schedPreview === 'function') schedPreview(); }
   window.__pttkhSync = () => { collect(); renderTables(); renderDoc(); saveDraft(); };
 
   // ---------- customers autocomplete ----------
@@ -280,7 +280,7 @@
   const VAT = () => (window.PttkhBulk && window.PttkhBulk.VAT_DEFAULT) || 'Thu VAT 25%';
   function loadBulk() { try { const a = JSON.parse(localStorage.getItem(BULK_KEY) || '[]'); BULK = Array.isArray(a) ? a : []; } catch (_) { BULK = []; } }
   function saveBulk() { try { localStorage.setItem(BULK_KEY, JSON.stringify(BULK)); } catch (_) {} }
-  const toRow = (r) => ({ kh: r.kh || '', ct: r.ct || '', mac: r.mac || '', cn: r.cn ? money(r.cn) : '', hd: r.hd ? money(r.hd) : '', gc: (r.gc && r.gc !== VAT()) ? r.gc : '', mst: r.mst || '', tt: r.tt || '' });
+  const toRow = (r) => ({ kh: r.kh || '', ct: r.ct || '', mac: r.mac || '', cn: r.cn ? money(r.cn) : '', hd: r.hd ? money(r.hd) : '', gc: (r.gc && r.gc !== VAT()) ? r.gc : '', mst: r.mst || '', tt: r.tt || '', dc: r.dc || '' });
   // khách liền nhau cùng tên + cùng công trình = 1 phiếu (nhiều mác)
   function bulkGroups() {
     const g = [];
@@ -297,6 +297,7 @@
       <td class="stt">${i + 1}</td>
       <td><input class="l" data-b="kh" data-i="${i}" value="${esc(r.kh)}" placeholder="Tên khách"></td>
       <td><input data-b="mst" data-i="${i}" value="${esc(r.mst || '')}" style="min-width:96px"></td>
+      <td><input class="l" data-b="dc" data-i="${i}" value="${esc(r.dc || '')}" placeholder="Địa chỉ" style="min-width:180px"></td>
       <td><input class="l" data-b="ct" data-i="${i}" value="${esc(r.ct)}"></td>
       <td><input data-b="mac" data-i="${i}" value="${esc(r.mac)}" placeholder="M250 R28 S10" style="min-width:84px"></td>
       <td><input data-b="cn" data-i="${i}" value="${esc(r.cn)}" inputmode="numeric" placeholder="0"></td>
@@ -304,17 +305,18 @@
       <td><input class="l" data-b="gc" data-i="${i}" value="${esc(r.gc)}" placeholder="Tự tính chênh lệch"></td>
       <td><input class="l" data-b="tt" data-i="${i}" value="${esc(r.tt || '')}" placeholder="Thanh Toán Trước" style="min-width:120px"></td>
       <td><span class="del" data-bdel="${i}">✕</span></td>
-    </tr>`).join('') || '<tr><td colspan="10" style="padding:12px;color:#789">Chưa có khách nào. Dán danh sách vào ô trên rồi bấm “Tách danh sách”.</td></tr>';
-    updBulkBtn();
+    </tr>`).join('') || '<tr><td colspan="11" style="padding:12px;color:#789">Chưa có khách nào. Dán danh sách vào ô trên rồi bấm “Tách danh sách”.</td></tr>';
+    updBulkBtn(); schedPreview();
   }
   // nút trong mục + thanh dính dưới màn hình "Xuất PDF tổng N khách" (14/12/2026: anh không thấy nút xuất tổng vì mục bị thu gọn)
   function updBulkBtn() {
     const n = bulkGroups().length;
-    $('btn-bulk-pdf').textContent = n ? `⬇️ Tạo PDF ${n} phiếu (mỗi khách 1 phiếu)` : '⬇️ Tạo PDF hàng loạt';
+    $('btn-bulk-pdf').textContent = n ? `⬇️ Xuất ${n} file PDF (mỗi khách 1 file)` : '⬇️ Xuất PDF hàng loạt';
     $('btn-bulk-pdf').disabled = !n;
+    if ($('btn-bulk-see')) { $('btn-bulk-see').textContent = n ? `👀 Xem trước ${n} phiếu` : '👀 Xem trước từng phiếu'; $('btn-bulk-see').disabled = !n; }
     const bar = $('bulk-bar'); if (!bar) return;
     bar.hidden = !n;
-    $('btn-bulk-bar').textContent = `⬇️ Xuất PDF tổng ${n} khách`;
+    $('btn-bulk-bar').textContent = `⬇️ Xuất ${n} file`;
     $('bulk-bar-n').textContent = n ? `${n} khách trong danh sách` : '';
     document.body.classList.toggle('has-bulk-bar', !!n);
   }
@@ -330,8 +332,8 @@
     rows.map(toRow).forEach(r => { const i = BULK.findIndex(b => kk(b) === kk(r)); if (i >= 0) { BULK[i] = r; upd++; } else BULK.push(r); });
     saveBulk(); renderBulk();
     const miss = rows.filter(r => !r.cn || !r.hd).length;
-    showBulk();
-    bulkMsg(`✅ ${how} ${rows.length} dòng → ${bulkGroups().length} phiếu.` + (upd ? ` (${upd} khách đã có trong bảng → cập nhật, không thêm trùng)` : '') + (miss ? ` ${miss} dòng thiếu giá, anh xem lại bảng dưới.` : ' Anh xem lại bảng rồi bấm Tạo PDF.'));
+    showBulk(); const pv = $('bulk-pv'); if (pv) { pv.hidden = false; pv.open = true; renderBulkPreview(); }
+    bulkMsg(`✅ ${how} ${rows.length} dòng → ${bulkGroups().length} phiếu.` + (upd ? ` (${upd} khách đã có trong bảng → cập nhật, không thêm trùng)` : '') + (miss ? ` ${miss} dòng thiếu giá, anh xem lại bảng dưới.` : ' Phiếu từng khách đã hiện ở mục 👀 Xem trước bên dưới, anh kiểm tra rồi bấm Xuất.'));
   }
   function makeState(base, rows) {
     const S = JSON.parse(JSON.stringify(base)); delete S._id; migrateAddon(S);
@@ -339,7 +341,8 @@
       culy_di: '', culy_ve: '', kl_dk: '', hd_ten: '', hd_mst: '', hd_email: '', hd_diachi: '', ykien: '' });
     S.mac = blank().mac;
     if (rows[0].mst) S.mst = String(rows[0].mst).trim();
-    if (rows[0].tt) S.tt_ht = String(rows[0].tt).trim();
+    if (rows[0].tt) S.tt_ht = /^TTT$/i.test(String(rows[0].tt).trim()) ? 'Thanh Toán Trước' : String(rows[0].tt).trim();
+    if (rows[0].dc) S.dia_chi = String(rows[0].dc).trim();
     const slot = [1, 2, 0];   // như mẫu Word: mác đầu tiên ở dòng 02
     rows.forEach((r, j) => {
       const m = { m: r.mac || (j === 0 ? 'M250 R28 S10' : ''), s: '10±2', cn: r.cn || '', hd: r.hd || '', gc: (r.gc && r.gc !== VAT()) ? r.gc : '' };   // trống = tự ghi chênh lệch (xuất HĐ − công nợ)
@@ -349,29 +352,104 @@
     S.ck = S.ck.map(c => Object.assign({}, c));
     return S;
   }
-  async function exportBulk() {
-    collect(); saveDraft();
-    const groups = bulkGroups();
-    if (!groups.length) { bulkMsg('Chưa có khách nào trong bảng.', true); return; }
-    const base = JSON.parse(JSON.stringify(STATE)), keep = STATE;
-    const filename = `PTTKH_${groups.length}-khach_${(new Date()).toISOString().slice(0, 10)}.pdf`;
-    await exportMode($('btn-bulk-pdf'), '⏳ Đang tạo...', async (q, say) => {
-      const ctx = {};
+  // Xuất mỗi khách 1 file PDF riêng: PTTKH_TENKHACHHANG.pdf (21/12/2026, anh Đạt chọn "mỗi khách 1 file")
+  const isMobile = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  let BULK_FILES = [], EXPORTING = false;
+  function fileNames(groups) {
+    const seen = {};
+    return groups.map(g => { const k = nameKey(String(g[0].kh).trim()); seen[k] = (seen[k] || 0) + 1; return `PTTKH_${k}${seen[k] > 1 ? '_' + seen[k] : ''}.pdf`; });
+  }
+  function downloadBlob(blob, name) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  function renderFiles(note) {
+    const box = $('bulk-files'); if (!box) return;
+    BULK_FILES.forEach(f => { if (!f.url) f.url = URL.createObjectURL(f.blob); });
+    const canShare = isMobile() && navigator.canShare && (() => { try { return navigator.canShare({ files: BULK_FILES.map(f => new File([f.blob], f.name, { type: 'application/pdf' })) }); } catch (_) { return false; } })();
+    const canDir = !isMobile() && typeof window.showDirectoryPicker === 'function' && BULK_FILES.length > 1;
+    box.innerHTML = (canShare ? `<button type="button" class="bf-share" id="btn-bf-share">📤 Lưu / gửi ${BULK_FILES.length} file một lần</button>` : '')
+      + (canDir ? `<button type="button" class="bf-share" id="btn-bf-dir">📁 Lưu cả ${BULK_FILES.length} file vào 1 thư mục</button>` : '')
+      + `<div>${note || ''}</div><ol>` + BULK_FILES.map((f, i) => `<li><a href="${f.url}" download="${esc(f.name)}" target="_blank" rel="noopener">${esc(f.name)}</a></li>`).join('') + '</ol>';
+    box.hidden = !BULK_FILES.length;
+    const db = $('btn-bf-dir');
+    if (db) db.onclick = async () => {
       try {
-        for (let i = 0; i < groups.length; i++) {
-          say(`⏳ Đang tạo phiếu ${i + 1}/${groups.length}...`);
+        const dir = await window.showDirectoryPicker({ mode: 'readwrite', startIn: 'downloads' });
+        for (const f of BULK_FILES) { const h = await dir.getFileHandle(f.name, { create: true }); const w = await h.createWritable(); await w.write(f.blob); await w.close(); }
+        bulkMsg(`✅ Đã lưu ${BULK_FILES.length} file vào thư mục “${dir.name}”.`);
+      } catch (e) { if (e && e.name !== 'AbortError') alert('Không lưu được vào thư mục, anh bấm từng file trong danh sách nha. (' + (e.message || e) + ')'); }
+    };
+    const sb = $('btn-bf-share');
+    if (sb) sb.onclick = async () => {
+      try { await navigator.share({ files: BULK_FILES.map(f => new File([f.blob], f.name, { type: 'application/pdf' })), title: `${BULK_FILES.length} phiếu thông tin KH` }); }
+      catch (e) { if (e && e.name !== 'AbortError') alert('Không lưu được 1 lần, anh bấm từng file trong danh sách nha. (' + (e.message || e) + ')'); }
+    };
+  }
+  async function exportBulk(only) {
+    collect(); saveDraft();
+    let groups = bulkGroups();
+    if (!groups.length) { bulkMsg('Chưa có khách nào trong bảng.', true); return; }
+    const names = fileNames(groups);
+    let idx = groups.map((_, i) => i);
+    if (only != null) idx = [only];
+    const base = JSON.parse(JSON.stringify(STATE)), keep = STATE;
+    const out = []; EXPORTING = true;
+    await exportMode($('btn-bulk-pdf'), '⏳ Đang tạo...', async (q, say) => {
+      try {
+        for (let n = 0; n < idx.length; n++) {
+          const i = idx[n];
+          say(`⏳ Đang tạo file ${n + 1}/${idx.length}...`);
           STATE = makeState(base, groups[i]);
           renderDoc(); await waitImgs(q); await new Promise(r => setTimeout(r, 60));
-          await capturePages(q, ctx);
+          const ctx = {}; await capturePages(q, ctx);
+          out.push({ name: names[i], blob: ctx.pdf.output('blob') });
           saveToHistory(true); rememberCustomer(STATE.kh);
         }
-        ctx.pdf.save(filename);
-        bulkMsg(`✅ Đã tạo ${filename}: ${groups.length} phiếu, ${groups.length * 2} trang A4. Từng phiếu cũng đã lưu trong 🕘 Lịch sử.`);
-      } finally { STATE = keep; renderDoc(); loadCustomers(); }
+      } finally { STATE = keep; renderDoc(); loadCustomers(); EXPORTING = false; }
     });
+    if (!out.length) return;
+    BULK_FILES.forEach(f => { if (f.url) URL.revokeObjectURL(f.url); });
+    BULK_FILES = out;
+    if (isMobile()) {
+      renderFiles(out.length > 1 ? 'Bấm nút xanh để lưu hết vào Tệp / gửi Zalo, hoặc bấm từng file:' : 'Bấm tên file để mở / lưu:');
+      if (out.length === 1) downloadBlob(out[0].blob, out[0].name);
+    } else if (out.length > 1 && typeof window.showDirectoryPicker === 'function') {
+      // Chrome chặn tự tải nhiều file liên tiếp → bấm 1 nút chọn thư mục là lưu hết
+      renderFiles('Bấm nút xanh, chọn thư mục (vd Downloads) là lưu hết 1 lần. Hoặc bấm từng file:');
+    } else {
+      for (const f of out) { downloadBlob(f.blob, f.name); await new Promise(r => setTimeout(r, 450)); }
+      renderFiles(out.length > 1 ? 'Đã tải về máy. Nếu trình duyệt hỏi “cho phép tải nhiều file” thì anh bấm Cho phép. Tải lại file nào thì bấm tên:' : 'Đã tải về. Tải lại thì bấm tên:');
+    }
+    bulkMsg(`✅ Đã tạo ${out.length} file PDF (mỗi khách 1 file). Từng phiếu cũng đã lưu trong 🕘 Lịch sử.`);
+    if (only == null) showBulk();
+  }
+
+  // ---------- Xem trước từng phiếu (21/12/2026) ----------
+  let pvTimer = null;
+  function renderBulkPreview() {
+    const box = $('bulk-pv'), list = $('bulk-pv-list'); if (!box || !list) return;
+    if (EXPORTING) { schedPreview(); return; }
+    const groups = bulkGroups(); box.hidden = !groups.length;
+    $('bulk-pv-sum').textContent = `📑 Xem trước ${groups.length} phiếu (mỗi khách 1 phiếu)`;
+    if (!groups.length || !box.open) { if (!groups.length) list.innerHTML = ''; return; }
+    collect();
+    const names = fileNames(groups);
+    list.innerHTML = groups.map((g, i) => {
+      const S = makeState(STATE, g);
+      const miss = g.some(r => !digits(r.cn) || !digits(r.hd));
+      return `<section class="bpv-item" id="bpv-${i}"><div class="bpv-bar"><span class="n">${i + 1}/${groups.length}</span><span class="k">${esc(S.kh)}</span>${miss ? '<span class="w">⚠ thiếu giá</span>' : ''}${S.dia_chi ? '' : '<span class="w">⚠ chưa có địa chỉ</span>'}<button type="button" data-bpv-edit="${BULK.indexOf(g[0])}">✏️ Sửa</button><button type="button" data-bpv-dl="${i}" title="${esc(names[i])}">⬇️ Tải riêng</button></div><div class="bpv-wrap"><div class="doc">${docHTML(S)}</div></div></section>`;
+    }).join('');
+  }
+  function schedPreview() { clearTimeout(pvTimer); pvTimer = setTimeout(renderBulkPreview, 350); }
+  function openPreview() { const b = $('bulk-pv'); if (!b) return; b.hidden = false; b.open = true; renderBulkPreview(); setTimeout(() => b.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }
+  function editRow(i) {
+    showBulk();
+    const tr = $('bulk-body').children[i]; if (!tr) return;
+    setTimeout(() => { tr.scrollIntoView({ behavior: 'smooth', block: 'center' }); tr.classList.add('hl'); const inp = tr.querySelector('input[data-b="kh"]'); if (inp) inp.focus({ preventScroll: true }); setTimeout(() => tr.classList.remove('hl'), 2500); }, 80);
   }
   function initBulk() {
-    loadBulk(); renderBulk();
+    loadBulk(); if (bulkGroups().length && $('bulk-pv')) $('bulk-pv').open = true; renderBulk();
     $('btn-bulk-parse').onclick = () => {
       const t = $('bulk-text').value;
       if (!t.trim()) { bulkMsg('Anh dán danh sách khách vào ô trên trước nha.', true); return; }
@@ -383,14 +461,22 @@
     };
     $('btn-bulk-add').onclick = () => { BULK.push(toRow({})); saveBulk(); renderBulk(); };
     $('btn-bulk-clear').onclick = () => { if (!BULK.length || confirm('Xoá hết danh sách khách trong bảng?')) { BULK = []; saveBulk(); renderBulk(); bulkMsg(''); } };
-    $('btn-bulk-pdf').onclick = exportBulk;
-    if ($('btn-bulk-bar')) $('btn-bulk-bar').onclick = () => { showBulk(); exportBulk(); };
-    if ($('btn-bulk-bar-see')) $('btn-bulk-bar-see').onclick = showBulk;
+    $('btn-bulk-pdf').onclick = () => exportBulk();
+    if ($('btn-bulk-see')) $('btn-bulk-see').onclick = openPreview;
+    if ($('btn-bulk-bar')) $('btn-bulk-bar').onclick = () => exportBulk();
+    if ($('btn-bulk-bar-see')) $('btn-bulk-bar-see').onclick = openPreview;
+    $('bulk-pv').addEventListener('toggle', () => { if ($('bulk-pv').open) renderBulkPreview(); });
+    $('bulk-pv-list').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.bpvEdit != null) editRow(+b.dataset.bpvEdit);
+      if (b.dataset.bpvDl != null) exportBulk(+b.dataset.bpvDl);
+    });
     $('bulk-body').addEventListener('input', (e) => {
       const d = e.target.dataset; if (!d.b) return;
       const r = BULK[+d.i]; if (!r) return;
       r[d.b] = e.target.value; saveBulk();
       if (d.b === 'kh' || d.b === 'ct') updBulkBtn();
+      schedPreview();
     });
     $('bulk-body').addEventListener('change', (e) => {
       const d = e.target.dataset; if (d.b !== 'cn' && d.b !== 'hd') return;
