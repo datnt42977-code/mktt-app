@@ -219,6 +219,8 @@
   function renderDoc() { $('quote').innerHTML = docHTML(STATE); }
 
   // ---------- PDF ----------
+  // Tên file: PTTKH_ + tên KH viết liền, không dấu, IN HOA (vd PTTKH_CONGTYTNHHDONGTHUTHIEM.pdf)
+  function nameKey(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'D').replace(/[^a-zA-Z0-9]+/g, '').toUpperCase() || 'KHACHHANG'; }
   function slug(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'PTTKH'; }
   async function waitImgs(q) {
     try { await Promise.all([...q.querySelectorAll('img')].map(img => { if (img.complete && img.naturalWidth > 0) return Promise.resolve(); if (img.decode) return img.decode().catch(() => {}); return new Promise(r => { img.onload = img.onerror = r; }); })); } catch (_) {}
@@ -265,7 +267,7 @@
   }
   async function exportPDF() {
     collect(); renderDoc(); saveToHistory(); loadCustomers();
-    const filename = `PTTKH_${slug(STATE.kh)}_${(new Date()).toISOString().slice(0, 10)}.pdf`;
+    const filename = `PTTKH_${nameKey(STATE.kh)}.pdf`;
     await exportMode($('btn-pdf'), '⏳ Đang tạo PDF...', async (q) => {
       await waitImgs(q); await new Promise(r => setTimeout(r, 120));
       const ctx = {}; await capturePages(q, ctx); ctx.pdf.save(filename);
