@@ -64,6 +64,7 @@ QUY TẮC BẮT BUỘC:
     pttkh_list: `Bạn đọc DANH SÁCH KHÁCH HÀNG kèm ĐƠN GIÁ BÊ TÔNG từ ảnh chụp (bảng Excel, sổ tay viết tay, tin nhắn Zalo, giấy in) và/hoặc text, để làm Phiếu thông tin khách hàng cho từng khách.
 QUY TẮC BẮT BUỘC:
 1. Mỗi dòng khách = 1 phần tử trong rows. Bỏ dòng tiêu đề, dòng tổng cộng, chữ ký.
+1b. Ảnh là HỢP ĐỒNG / phiếu có "Bên A (Bên bán)" và "Bên B (Bên mua)": khách hàng CHỈ là BÊN MUA (Bên B) — lấy tên, MST, địa chỉ của bên mua. TUYỆT ĐỐI không đưa bên bán (Bên A) vào rows. Ảnh không có giá thì để cn, hd rỗng.
 2. kh = tên khách hàng / công ty đúng như ghi (viết HOA). Một khách có nhiều mác thì mỗi mác 1 phần tử, lặp lại kh.
 3. cong_trinh = tên/địa chỉ công trình nếu có, không có để rỗng.
 4. mac = mác bê tông nếu có (VD M250, M300, M250 R28 S10), không có để rỗng.
@@ -71,7 +72,8 @@ QUY TẮC BẮT BUỘC:
 6. gc = ghi chú của dòng đó nếu có (VD "Thu VAT 25%", "gửi giá 50k"), không có để rỗng.
 7. mst = MÃ SỐ THUẾ của khách nếu có (cột số 9-14 chữ số, có thể kèm hậu tố như -XNBB), chép đúng như ghi; không có để rỗng.
 8. tt = HÌNH THỨC THANH TOÁN của dòng nếu có (VD "THANH TOÁN TRƯỚC", "THANH TOÁN SAU KHI CẤP", "CÔNG NỢ 30 NGÀY"), chép đúng như ghi; không có để rỗng.
-8b. dia_chi = ĐỊA CHỈ của khách (số nhà, đường, phường, quận/huyện, tỉnh/TP) nếu có, chép đúng đủ như ghi; không có để rỗng. Không đưa địa chỉ vào cong_trinh. Viết tắt TTT ở cột thanh toán nghĩa là "Thanh Toán Trước".
+8b. dia_chi = ĐỊA CHỈ của khách (số nhà, đường, phường, quận/huyện, tỉnh/TP) nếu có, chép đúng đủ như ghi; không có để rỗng. Không đưa địa chỉ vào cong_trinh. Viết tắt TTT ở cột thanh toán nghĩa là "Thanh Toán Trước", TTS nghĩa là "Thanh Toán Sau".
+8c. moc = NGÀY ÁP DỤNG GIÁ (mốc giá) của dòng nếu bảng có cột ngày ở cuối (VD 01/09, 15/10, 01/12), chép đúng như ghi; không có để rỗng. Một khách có NHIỀU dòng giá theo ngày thì mỗi dòng 1 phần tử, lặp lại đủ kh, mst, dia_chi, tt.
 9. Cột tên nhân viên kinh doanh (VD "MR Đạt", "MR Đạt CN") KHÔNG phải tên khách — bỏ qua.
 10. Giá của dòng nào lấy ĐÚNG trên dòng đó (dò ngang theo hàng), đọc kỹ từng chữ số — các dòng giá gần giống nhau (1705000 / 1685000) rất dễ nhầm.
 11. so_dong = đếm TRƯỚC tổng số dòng khách nhìn thấy (kể cả dòng không có giá). rows PHẢI có đủ từng ấy dòng, theo đúng thứ tự từ trên xuống — không được bỏ sót dòng nào.
@@ -147,7 +149,8 @@ QUY TẮC BẮT BUỘC:
               gc: { type: 'STRING', description: 'Ghi chú của dòng, không có thì rỗng' },
               mst: { type: 'STRING', description: 'Mã số thuế, chép đúng; không có thì rỗng' },
               tt: { type: 'STRING', description: 'Hình thức thanh toán, chép đúng; không có thì rỗng' },
-              dia_chi: { type: 'STRING', description: 'Địa chỉ khách hàng, chép đúng đủ; không có thì rỗng' }
+              dia_chi: { type: 'STRING', description: 'Địa chỉ khách hàng, chép đúng đủ; không có thì rỗng' },
+              moc: { type: 'STRING', description: 'Ngày áp dụng giá (mốc giá) của dòng, VD 01/09; không có thì rỗng' }
             },
             required: ['kh', 'dia_chi', 'cong_trinh', 'mac', 'cn', 'hd', 'gc', 'mst', 'tt'],
             propertyOrdering: ['kh', 'mst', 'dia_chi', 'cong_trinh', 'mac', 'cn', 'hd', 'gc', 'tt']

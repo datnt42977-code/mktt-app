@@ -185,7 +185,7 @@
     }
     const ck = p.ck.map((c, i) => i === 0 ? Object.assign({}, c, { dg: ckAuto(p) }) : c);
     while (ck.length < 3) ck.push({});
-    const ckRows = ck.map((c, i) => `<tr style="height:23.2pt"><td>${pad2(i + 1)}</td><td class="l">${esc(c.ng || '')}</td><td>${esc(c.cv || '')}</td><td>${esc(c.sdt || '')}</td><td>${money(c.dg)}</td><td>${esc(c.gc || '')}</td></tr>`).join('');
+    const ckRows = ck.map((c, i) => `<tr style="height:23.2pt"><td>${pad2(i + 1)}</td><td class="l">${esc(c.ng || '')}</td><td>${esc(c.cv || '')}</td><td>${esc(c.sdt || '')}</td><td>${money(c.dg) || (digits(c.dg) && !parseInt(digits(c.dg)) ? '0' : '')}</td><td>${esc(c.gc || '')}</td></tr>`).join('');
     const yk = String(p.ykien || '').split(/\n/).filter(Boolean);
     const ykGap = [12.9, 13, 6.9, 12.8, 12.9];
     const ykLines = ykGap.map((g, i) => `<div class="yk" style="margin-top:${g}pt">${esc(yk[i] || '')}</div>`).join('');
@@ -282,16 +282,16 @@
   const ADDR_RE = /(ph[uư][oờ]ng|qu[aậ]n|đ[uư][oờ]ng|huy[eệ]n|th[aà]nh ph[oố]|\btp\b|t[iỉ]nh|t[aầ]ng\s|\d+\/\d+|^s[oố]\s*\d)/i;
   function fixRows() {
     let changed = false;
-    BULK.forEach(r => { if (!r.dc && r.ct && ADDR_RE.test(r.ct)) { r.dc = r.ct; r.ct = ''; changed = true; } if (/^TTT$/i.test(String(r.tt || '').trim())) { r.tt = 'Thanh Toán Trước'; changed = true; } });
-    // trùng = cùng tên khách + MST + mác (đọc lại cùng danh sách) → giữ bản đọc sau
-    const key = (r) => [r.kh, r.mst, r.mac].map(x => String(x || '').replace(/\s+/g, ' ').trim().toUpperCase()).join('|');
+    BULK.forEach(r => { if (!r.dc && r.ct && ADDR_RE.test(r.ct)) { r.dc = r.ct; r.ct = ''; changed = true; } if (/^TTT$/i.test(String(r.tt || '').trim())) { r.tt = 'Thanh Toán Trước'; changed = true; } if (/^TTS$/i.test(String(r.tt || '').trim())) { r.tt = 'Thanh Toán Sau'; changed = true; } });
+    // trùng = giống hệt tên khách + MST + mác + mốc giá + 2 giá → giữ bản sau. (Cùng khách khác mốc giá/khác giá = dòng giá riêng, KHÔNG phải trùng)
+    const key = (r) => [r.kh, r.mst, r.mac, r.moc, digits(r.cn), digits(r.hd)].map(x => String(x || '').replace(/\s+/g, ' ').trim().toUpperCase()).join('|');
     const seen = new Map(), outRows = [];
     BULK.forEach(r => { if (!String(r.kh || '').trim()) { outRows.push(r); return; } const k = key(r); if (seen.has(k)) { outRows[seen.get(k)] = r; changed = true; } else { seen.set(k, outRows.length); outRows.push(r); } });
     BULK = outRows;
     if (changed) saveBulk();
   }
   function saveBulk() { try { localStorage.setItem(BULK_KEY, JSON.stringify(BULK)); } catch (_) {} }
-  const toRow = (r) => ({ kh: r.kh || '', ct: r.ct || '', mac: r.mac || '', cn: r.cn ? money(r.cn) : '', hd: r.hd ? money(r.hd) : '', gc: (r.gc && r.gc !== VAT()) ? r.gc : '', mst: r.mst || '', tt: r.tt || '', dc: r.dc || '' });
+  const toRow = (r) => ({ kh: r.kh || '', ct: r.ct || '', mac: r.mac || '', cn: r.cn ? money(r.cn) : '', hd: r.hd ? money(r.hd) : '', gc: (r.gc && r.gc !== VAT()) ? r.gc : '', mst: r.mst || '', tt: r.tt || '', dc: r.dc || '', moc: r.moc || '' });
   // khách liền nhau cùng tên + cùng công trình = 1 phiếu (nhiều mác)
   function bulkGroups() {
     const g = [];
@@ -313,12 +313,13 @@
       <td><input class="l" data-b="dc" data-i="${i}" value="${esc(r.dc || '')}" placeholder="Địa chỉ" style="min-width:180px"></td>
       <td><input class="l" data-b="ct" data-i="${i}" value="${esc(r.ct)}" style="min-width:110px"></td>
       <td><input data-b="mac" data-i="${i}" value="${esc(r.mac)}" placeholder="M250 R28 S10" style="min-width:112px"></td>
+      <td><input data-b="moc" data-i="${i}" value="${esc(r.moc || '')}" placeholder="01/09" title="Ngày áp dụng giá. Một khách nhiều mốc giá: mỗi mốc 1 dòng, cùng tên + MST → gộp 1 phiếu" style="min-width:70px"></td>
       <td><input data-b="cn" data-i="${i}" value="${esc(r.cn)}" inputmode="numeric" placeholder="0" style="min-width:92px"></td>
       <td><input data-b="hd" data-i="${i}" value="${esc(r.hd)}" inputmode="numeric" placeholder="0" style="min-width:92px"></td>
       <td><input class="l" data-b="gc" data-i="${i}" value="${esc(r.gc)}" placeholder="Tự tính" style="min-width:90px"></td>
       <td><input class="l" data-b="tt" data-i="${i}" value="${esc(r.tt || '')}" placeholder="Thanh Toán Trước" style="min-width:140px"></td>
       <td><span class="del" data-bdel="${i}">✕</span></td>
-    </tr>`).join('') || '<tr><td colspan="11" style="padding:12px;color:#789">Chưa có khách nào. Dán danh sách vào ô trên rồi bấm “Tách danh sách”.</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="12" style="padding:12px;color:#789">Chưa có khách nào. Dán danh sách vào ô trên rồi bấm “Tách danh sách”.</td></tr>';
     updBulkBtn(); schedPreview();
   }
   // nút trong mục + thanh dính dưới màn hình "Xuất PDF tổng N khách" (14/12/2026: anh không thấy nút xuất tổng vì mục bị thu gọn)
@@ -340,11 +341,15 @@
     if (!rows.length) { bulkMsg('Không tách được khách nào. Mỗi dòng 1 khách: tên, giá công nợ, giá xuất HĐ.', true); return; }
     BULK = rows.map(toRow); fixRows();
     // dòng không có giá: bỏ hẳn khỏi bảng (anh Đạt 21/12/2026: "không có giá thì đừng làm")
-    const skip = noPriceNames();
+    let skip = noPriceNames();
+    // 22/12/2026: ảnh hợp đồng / thông tin công ty KHÔNG có giá ở dòng nào → giữ khách lại để anh gõ giá vào bảng (không bỏ trắng)
+    const allNoPrice = !BULK.some(hasPrice);
+    if (allNoPrice) skip = [];
     if (skip.length) { const bad = new Set(skip.map(x => x.toUpperCase())); BULK = BULK.filter(r => !bad.has(String(r.kh || '').trim().toUpperCase())); }
     saveBulk(); renderBulk();
     const n = bulkGroups().length;
     showBulk(); const pv = $('bulk-pv'); if (pv) { pv.hidden = false; pv.open = true; renderBulkPreview(); }
+    if (allNoPrice) { bulkMsg(`✅ ${how} ${BULK.length} khách nhưng ảnh không có giá. Anh gõ giá công nợ / giá xuất HĐ vào bảng bên dưới là ra phiếu.`); return; }
     bulkMsg(`✅ ${how} ${rows.length} dòng → ${n} phiếu.` + (skip.length ? ` Đã bỏ ${skip.length} dòng không có giá: ${skip.join(', ')}.` : '') + ' Phiếu từng khách đã hiện ở mục 👀 Xem trước bên dưới, anh kiểm tra rồi bấm Xuất.');
   }
   const hasPrice = (r) => !!(digits(r.cn) || digits(r.hd));
@@ -355,7 +360,7 @@
       culy_di: '', culy_ve: '', kl_dk: '', hd_ten: '', hd_mst: '', hd_email: '', hd_diachi: '', ykien: '' });
     S.mac = blank().mac;
     if (rows[0].mst) S.mst = String(rows[0].mst).trim();
-    if (rows[0].tt) S.tt_ht = /^TTT$/i.test(String(rows[0].tt).trim()) ? 'Thanh Toán Trước' : String(rows[0].tt).trim();
+    if (rows[0].tt) { const t = String(rows[0].tt).trim(); S.tt_ht = /^TTT$/i.test(t) ? 'Thanh Toán Trước' : /^TTS$/i.test(t) ? 'Thanh Toán Sau' : t; }
     if (rows[0].dc) S.dia_chi = String(rows[0].dc).trim();
     const slot = [1, 2, 0];   // như mẫu Word: mác đầu tiên ở dòng 02
     rows.forEach((r, j) => {
@@ -364,6 +369,15 @@
     });
     if (!S.ck || !S.ck.length) S.ck = blank().ck;
     S.ck = S.ck.map(c => Object.assign({}, c));
+    // Khách có MỐC GIÁ (ngày áp dụng): các dòng giá xếp đúng thứ tự từ trên xuống, mác ghi kèm "(từ dd/mm)";
+    // chiết khấu mỗi mốc 1 dòng = chênh lệch của mốc đó (21/12/2026, CTY LŨNG LÔ 4 mốc giá)
+    if (rows.some(r => String(r.moc || '').trim())) {
+      const mocOf = (r) => String(r.moc || '').trim();
+      const gcOf = (r) => (r.gc && r.gc !== VAT()) ? String(r.gc).trim() : '';
+      S.mac = rows.map(r => ({ m: (r.mac || 'M250 R28 S10') + (mocOf(r) ? ` (từ ${mocOf(r)})` : ''), s: '10±2', cn: r.cn || '', hd: r.hd || '', gc: gcOf(r) }));
+      const c0 = S.ck[0] || blank().ck[0];
+      S.ck = rows.map(r => ({ ng: c0.ng, cv: c0.cv, sdt: c0.sdt, dg: gcOf(r) || diffCN(r.cn, r.hd), gc: [c0.gc, mocOf(r) ? `(từ ${mocOf(r)})` : ''].filter(Boolean).join(' ') }));
+    }
     return S;
   }
   // Xuất mỗi khách 1 file PDF riêng: PTTKH_TENKHACHHANG.pdf (21/12/2026, anh Đạt chọn "mỗi khách 1 file")
@@ -503,7 +517,7 @@
       const d = e.target.dataset; if (!d.b) return;
       const r = BULK[+d.i]; if (!r) return;
       r[d.b] = e.target.value; saveBulk();
-      if (d.b === 'kh' || d.b === 'ct') updBulkBtn();
+      updBulkBtn();
       schedPreview();
     });
     $('bulk-body').addEventListener('change', (e) => {

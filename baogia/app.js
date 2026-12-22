@@ -766,7 +766,8 @@
 
       const cust = val('f-customer');
       const date = (val('f-date') || formatToday()).replace(/\//g, '-');
-      const filename = `BaoGia_${slug(cust)}_${date}.pdf`;
+      // Tên file giống PTTKH: BG_ + tên KH viết liền, không dấu, IN HOA (22/12/2026)
+      const filename = `BG_${String(cust || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'D').replace(/[^a-zA-Z0-9]+/g, '').toUpperCase() || 'KHACHHANG'}.pdf`;
 
       // iOS Safari giới hạn canvas (~4096px/chiều) → tự hạ scale để không ra trang trắng.
       const SAFE_MAX = 3800;

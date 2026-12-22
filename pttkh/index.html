@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Phiếu KH">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=92">
+<link rel="stylesheet" href="styles.css?v=93">
 </head>
 <body>
 
@@ -45,7 +45,7 @@
       <div id="bulk-msg" class="bulk-msg" hidden></div>
       <div class="tbl-scroll">
         <table class="mtbl btbl">
-          <thead><tr><th>#</th><th>Khách hàng</th><th>MST</th><th>Địa chỉ</th><th>Công trình</th><th>Mác</th><th>Giá công nợ</th><th>Giá xuất HĐ</th><th>Ghi chú</th><th>Thanh toán</th><th></th></tr></thead>
+          <thead><tr><th>#</th><th>Khách hàng</th><th>MST</th><th>Địa chỉ</th><th>Công trình</th><th>Mác</th><th>Mốc giá<br>(từ ngày)</th><th>Giá công nợ</th><th>Giá xuất HĐ</th><th>Ghi chú</th><th>Thanh toán</th><th></th></tr></thead>
           <tbody id="bulk-body"></tbody>
         </table>
       </div>
@@ -172,9 +172,9 @@
 </details>
 
 <script src="../vendor/html2pdf.bundle.min.js"></script>
-<script src="../shared/gemini-ocr.js?v=92"></script>
-<script src="bulk-parse.js?v=92"></script>
-<script src="app.js?v=92"></script>
+<script src="../shared/gemini-ocr.js?v=93"></script>
+<script src="bulk-parse.js?v=93"></script>
+<script src="app.js?v=93"></script>
 <script>
   window.addEventListener('load', () => {
     if (!window.MkttOCR) return;
