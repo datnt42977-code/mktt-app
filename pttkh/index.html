@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Phiếu KH">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=99">
+<link rel="stylesheet" href="styles.css?v=100">
 </head>
 <body>
 
@@ -170,14 +170,14 @@
 <!-- XEM TRƯỚC NHIỀU KHÁCH: mỗi khách 1 phiếu -->
 <details id="bulk-pv" hidden>
   <summary id="bulk-pv-sum">📑 Xem trước phiếu nhiều khách</summary>
-  <p class="bpv-hint">Sửa trong bảng “Nhập nhiều khách” là phiếu ở đây đổi theo. Phụ gia, chiết khấu, người ký lấy theo phiếu đang mở ở trên.</p>
+  <p class="bpv-hint">Mỗi phiếu hiện trang 1 (khách + đơn giá). Trang 2 giống nhau cho mọi khách, bấm “Xem trang 2” nếu cần. Sửa trong bảng là phiếu đổi theo.</p>
   <div id="bulk-pv-list"></div>
 </details>
 
 <script src="../vendor/html2pdf.bundle.min.js"></script>
-<script src="../shared/gemini-ocr.js?v=99"></script>
-<script src="bulk-parse.js?v=99"></script>
-<script src="app.js?v=99"></script>
+<script src="../shared/gemini-ocr.js?v=100"></script>
+<script src="bulk-parse.js?v=100"></script>
+<script src="app.js?v=100"></script>
 <script>
   window.addEventListener('load', () => {
     if (!window.MkttOCR) return;

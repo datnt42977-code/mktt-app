@@ -267,13 +267,13 @@
     const old = btn.textContent; btn.classList.add('pdf-busy'); btn.textContent = busyText; btn.disabled = true;
     const prev = { t: q.style.transform, m: q.style.margin, pv: wrap.style.getPropertyValue('--pv-scale'), h: wrap.style.height, ov: wrap.style.overflow, mw: wrap.style.maxWidth };
     q.style.transform = 'none'; q.style.margin = '0'; q.style.zoom = ''; q.classList.add('pdf-exporting');
-    wrap.style.setProperty('--pv-scale', '1'); wrap.style.height = 'auto'; wrap.style.overflow = 'visible'; wrap.style.maxWidth = 'none';
+    const wasHidden = wrap.hidden; wrap.hidden = false; wrap.style.setProperty('--pv-scale', '1'); wrap.style.height = 'auto'; wrap.style.overflow = 'visible'; wrap.style.maxWidth = 'none';
     try { window.scrollTo(0, 0); } catch (_) {}
     try { await fn(q, (t) => { btn.textContent = t; }); }
     catch (err) { alert('Lỗi tạo PDF: ' + (err && err.message ? err.message : err)); }
     finally {
       q.style.transform = prev.t; q.style.margin = prev.m; q.classList.remove('pdf-exporting');
-      wrap.style.setProperty('--pv-scale', prev.pv || ''); wrap.style.height = prev.h; wrap.style.overflow = prev.ov; wrap.style.maxWidth = prev.mw; fitPreview();
+      wrap.style.setProperty('--pv-scale', prev.pv || ''); wrap.style.height = prev.h; wrap.style.overflow = prev.ov; wrap.style.maxWidth = prev.mw; fitPreview(); wrap.hidden = wasHidden;
       btn.classList.remove('pdf-busy'); btn.textContent = old; btn.disabled = false;
     }
   }
@@ -512,10 +512,12 @@
 
   // ---------- Xem trước từng phiếu (21/12/2026) ----------
   let pvTimer = null;
+  const PV_P2 = new Set();   // phiếu nào đang mở trang 2 (23/12/2026: mặc định chỉ hiện trang 1 cho đỡ rối)
   function renderBulkPreview() {
     const box = $('bulk-pv'), list = $('bulk-pv-list'); if (!box || !list) return;
     if (EXPORTING) { schedPreview(); return; }
     const groups = bulkGroups(); box.hidden = !groups.length;
+    const mw = $('preview-wrap'); if (mw) mw.hidden = !!groups.length;   // 23/12/2026: đang làm nhiều khách thì chỉ hiện phiếu của danh sách
     $('bulk-pv-sum').textContent = `📑 Xem trước ${groups.length} phiếu`;
     if (!groups.length || !box.open) { if (!groups.length) list.innerHTML = ''; return; }
     collect();
@@ -523,7 +525,7 @@
     list.innerHTML = groups.map((g, i) => {
       const S = makeState(STATE, g);
       const miss = g.some(r => !digits(r.cn) || !digits(r.hd));
-      return `<section class="bpv-item" id="bpv-${i}"><div class="bpv-bar"><span class="n">${i + 1}/${groups.length}</span><span class="k">${esc(S.kh)}${S.ngay_ky ? `<small>ký ngày ${esc(S.ngay_ky)}</small>` : ''}</span>${miss ? '<span class="w">⚠ thiếu giá</span>' : ''}${S.dia_chi ? '' : '<span class="w">⚠ chưa có địa chỉ</span>'}<button type="button" data-bpv-edit="${BULK.indexOf(g[0])}">✏️ Sửa</button><button type="button" data-bpv-dl="${i}" title="${esc(names[i])}">⬇️ Tải riêng</button></div><div class="bpv-wrap"><div class="doc">${docHTML(S)}</div></div></section>`;
+      return `<section class="bpv-item" id="bpv-${i}"><div class="bpv-bar"><span class="n">${i + 1}/${groups.length}</span><span class="k">${esc(S.kh)}${S.ngay_ky ? `<small>ký ngày ${esc(S.ngay_ky)}</small>` : ''}</span>${miss ? '<span class="w">⚠ thiếu giá</span>' : ''}${S.dia_chi ? '' : '<span class="w">⚠ chưa có địa chỉ</span>'}<button type="button" data-bpv-edit="${BULK.indexOf(g[0])}">✏️ Sửa</button><button type="button" data-bpv-dl="${i}" title="${esc(names[i])}">⬇️ Tải riêng</button></div><div class="bpv-wrap"><div class="doc">${pageHTML(S, 1)}${PV_P2.has(i) ? pageHTML(S, 2) : ''}</div></div><button type="button" class="bpv-p2" data-bpv-p2="${i}">${PV_P2.has(i) ? '▴ Ẩn trang 2' : '▾ Xem trang 2 (thanh toán, chiết khấu, chữ ký)'}</button></section>`;
     }).join('');
     fitPreview();
   }
@@ -565,6 +567,7 @@
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.bpvEdit != null) editRow(+b.dataset.bpvEdit);
       if (b.dataset.bpvDl != null) exportBulk(+b.dataset.bpvDl);
+      if (b.dataset.bpvP2 != null) { const k = +b.dataset.bpvP2; if (PV_P2.has(k)) PV_P2.delete(k); else PV_P2.add(k); renderBulkPreview(); }
     });
     $('bulk-body').addEventListener('input', (e) => {
       const d = e.target.dataset; if (!d.b) return;
