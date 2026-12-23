@@ -228,7 +228,7 @@
       ${foot}</div>`;
   }
   function docHTML(p) { return pageHTML(p, 1) + pageHTML(p, 2); }
-  function renderDoc() { $('quote').innerHTML = docHTML(STATE); }
+  function renderDoc() { $('quote').innerHTML = docHTML(STATE); if (typeof fitPreview === 'function') fitPreview(); }
 
   // ---------- PDF ----------
   // Tên file: PTTKH_ + tên KH viết liền, không dấu, IN HOA (vd PTTKH_CONGTYTNHHDONGTHUTHIEM.pdf)
@@ -266,14 +266,14 @@
     if (!q || typeof html2pdf === 'undefined') { alert('Chưa tải được bộ tạo PDF. Kiểm tra mạng rồi thử lại.'); return; }
     const old = btn.textContent; btn.classList.add('pdf-busy'); btn.textContent = busyText; btn.disabled = true;
     const prev = { t: q.style.transform, m: q.style.margin, pv: wrap.style.getPropertyValue('--pv-scale'), h: wrap.style.height, ov: wrap.style.overflow, mw: wrap.style.maxWidth };
-    q.style.transform = 'none'; q.style.margin = '0'; q.classList.add('pdf-exporting');
+    q.style.transform = 'none'; q.style.margin = '0'; q.style.zoom = ''; q.classList.add('pdf-exporting');
     wrap.style.setProperty('--pv-scale', '1'); wrap.style.height = 'auto'; wrap.style.overflow = 'visible'; wrap.style.maxWidth = 'none';
     try { window.scrollTo(0, 0); } catch (_) {}
     try { await fn(q, (t) => { btn.textContent = t; }); }
     catch (err) { alert('Lỗi tạo PDF: ' + (err && err.message ? err.message : err)); }
     finally {
       q.style.transform = prev.t; q.style.margin = prev.m; q.classList.remove('pdf-exporting');
-      wrap.style.setProperty('--pv-scale', prev.pv || ''); wrap.style.height = prev.h; wrap.style.overflow = prev.ov; wrap.style.maxWidth = prev.mw;
+      wrap.style.setProperty('--pv-scale', prev.pv || ''); wrap.style.height = prev.h; wrap.style.overflow = prev.ov; wrap.style.maxWidth = prev.mw; fitPreview();
       btn.classList.remove('pdf-busy'); btn.textContent = old; btn.disabled = false;
     }
   }
@@ -529,6 +529,8 @@
   }
   // phiếu A4 (595pt ≈ 794px) thu nhỏ vừa khung xem trước — máy tính lẫn điện thoại không bị cắt mép
   function fitPreview() {
+    const q = $('quote'), pw = $('preview-wrap');
+    if (q && pw && !q.classList.contains('pdf-exporting')) { q.style.zoom = ''; const k = Math.min(1, (pw.clientWidth - 2) / (q.offsetWidth || 794)); q.style.zoom = k > 0 ? k.toFixed(3) : ''; }
     document.querySelectorAll('.bpv-wrap').forEach(w => { const d = w.firstElementChild; if (!d) return; d.style.zoom = ''; const k = Math.min(1, (w.clientWidth - 2) / (d.offsetWidth || 794)); d.style.zoom = k > 0 ? k.toFixed(3) : ''; });
   }
   window.addEventListener('resize', () => { clearTimeout(window.__pvFitT); window.__pvFitT = setTimeout(fitPreview, 150); });

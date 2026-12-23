@@ -74,7 +74,8 @@ label.checkbox input{width:auto;margin:0}
 /* ===== A4 preview — dựng theo đúng file Word "Phiếu thông tin khách hàng" =====
    Đơn vị pt (1pt = 1/72 inch) như Word. A4 = 595.3 x 841.9pt.
    Lề Word: trên 36pt, phải 39.7pt, dưới 34pt, trái 42.5pt. Chữ Times New Roman 12pt. */
-#preview-wrap{--pv-scale:1;margin:16px auto 0;max-width:620px;overflow:auto}
+#preview-wrap{--pv-scale:1;margin:16px auto 0;max-width:620px;overflow:hidden}
+#preview-wrap #quote{margin:0 auto}
 .doc{color:#000;width:595.3pt;margin:0 auto;transform:scale(var(--pv-scale));transform-origin:top center;
   font-family:"Times New Roman",Times,"Liberation Serif",Tinos,serif;font-size:12pt;line-height:13.8pt;
   -webkit-text-size-adjust:none;text-size-adjust:none}
@@ -84,7 +85,7 @@ label.checkbox input{width:auto;margin:0}
 .pg + .pg{margin-top:14px;page-break-before:always;break-before:page}
 .pdf-exporting .pg{box-shadow:none}
 .pdf-exporting .pg + .pg{margin-top:0}
-@media(max-width:640px){ #preview-wrap{--pv-scale:.62} .doc{margin-bottom:calc(-2 * 297mm * .38)} }
+/* 23/12/2026: #preview-wrap không scale nữa — app.js fitPreview zoom vừa bề ngang khung */
 .doc .foot{position:absolute;left:42.6pt;bottom:21.4pt;width:541.6pt;height:32.6pt;display:block}
 .doc b,.doc .b{font-weight:bold}
 .doc .s3{font-size:7.9pt;line-height:0;position:relative;top:-4.1pt;vertical-align:baseline}
