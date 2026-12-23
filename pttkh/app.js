@@ -383,11 +383,11 @@
     if (skip.length) { const bad = new Set(skip.map(x => x.toUpperCase())); BULK = BULK.filter(r => !bad.has(String(r.kh || '').trim().toUpperCase())); }
     saveBulk(); renderBulk();
     const n = bulkGroups().length;
-    showBulk(); const pv = $('bulk-pv'); if (pv) { pv.hidden = false; pv.open = true; renderBulkPreview(); }
+    showBulk(); renderBulkPreview();   // 23/12/2026: chỉ hiện bảng thông tin, không mở xem trước
     if (allNoPrice) { bulkMsg(`✅ ${how} ${BULK.length} khách nhưng ảnh không có giá. Anh gõ giá công nợ / giá xuất HĐ vào bảng bên dưới là ra phiếu.`); return; }
     const nNghi = BULK.reduce((a, r) => a + ((r.nghi || []).length ? 1 : 0), 0);
     const reads = rows._reads ? ` (đọc kỹ ${rows._reads} lần, đối chiếu từng ô)` : '';
-    bulkMsg(`✅ ${how} ${rows.length} dòng → ${n} phiếu${reads}.` + (nFull ? ` Tên bị cắt trong ảnh đã lấy đủ theo MST từ phiếu cũ (${nFull} dòng).` : '') + (skip.length ? ` Đã bỏ ${skip.length} dòng không có giá: ${skip.join(', ')}.` : '') + (nNghi ? ` ⚠ ${nNghi} dòng có ô tô vàng: các lần đọc ra khác nhau, anh nhìn ảnh kiểm lại.` : ' Các lần đọc khớp nhau.') + ' Phiếu từng khách ở mục 👀 Xem trước bên dưới.');
+    bulkMsg(`✅ ${how} ${rows.length} dòng → ${n} phiếu${reads}.` + (nFull ? ` Tên bị cắt trong ảnh đã lấy đủ theo MST từ phiếu cũ (${nFull} dòng).` : '') + (skip.length ? ` Đã bỏ ${skip.length} dòng không có giá: ${skip.join(', ')}.` : '') + (nNghi ? ` ⚠ ${nNghi} dòng có ô tô vàng: các lần đọc ra khác nhau, anh nhìn ảnh kiểm lại.` : (reads ? ' Các lần đọc khớp nhau.' : '')) + ' Anh xem bảng, đúng thì bấm ⬇️ Xuất là ra file PDF luôn.');
   }
   const hasPrice = (r) => !!(digits(r.cn) || digits(r.hd));
   function noPriceNames() { const ok = new Set(BULK.filter(hasPrice).map(r => String(r.kh).trim().toUpperCase())); return [...new Set(BULK.filter(r => String(r.kh || '').trim() && !ok.has(String(r.kh).trim().toUpperCase())).map(r => String(r.kh).trim()))]; }
@@ -516,7 +516,7 @@
   function renderBulkPreview() {
     const box = $('bulk-pv'), list = $('bulk-pv-list'); if (!box || !list) return;
     if (EXPORTING) { schedPreview(); return; }
-    const groups = bulkGroups(); box.hidden = !groups.length;
+    const groups = bulkGroups(); box.hidden = true;   // 23/12/2026 anh Đạt: không cần xem trước, đỡ rối
     const mw = $('preview-wrap'); if (mw) mw.hidden = !!groups.length;   // 23/12/2026: đang làm nhiều khách thì chỉ hiện phiếu của danh sách
     $('bulk-pv-sum').textContent = `📑 Xem trước ${groups.length} phiếu`;
     if (!groups.length || !box.open) { if (!groups.length) list.innerHTML = ''; return; }
@@ -544,7 +544,7 @@
     setTimeout(() => { tr.scrollIntoView({ behavior: 'smooth', block: 'center' }); tr.classList.add('hl'); const inp = tr.querySelector('input[data-b="kh"]'); if (inp) inp.focus({ preventScroll: true }); setTimeout(() => tr.classList.remove('hl'), 2500); }, 80);
   }
   function initBulk() {
-    loadBulk(); if (bulkGroups().length && $('bulk-pv')) $('bulk-pv').open = true;
+    loadBulk();
     const sp = $('bulk-split'); if (sp) { sp.checked = splitMoc(); sp.onchange = () => { try { localStorage.setItem(SPLIT_KEY, sp.checked ? '1' : '0'); } catch (_) {} renderBulk(); const n = bulkGroups().length; bulkMsg(sp.checked ? `Mỗi mốc giá 1 phiếu, ký đúng ngày mốc → ${n} phiếu.` : `Gộp các mốc giá của cùng khách vào 1 phiếu → ${n} phiếu.`); }; }
     renderBulk();
     $('btn-bulk-parse').onclick = () => {

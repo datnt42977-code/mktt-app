@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Phiếu KH">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=100">
+<link rel="stylesheet" href="styles.css?v=101">
 </head>
 <body>
 
@@ -49,14 +49,14 @@
           <tbody id="bulk-body"></tbody>
         </table>
       </div>
-      <label class="checkbox split-moc"><input type="checkbox" id="bulk-split" checked> Cùng khách nhiều mốc giá → <b>mỗi mốc 1 phiếu</b>, ký đúng ngày mốc (bỏ tick = gộp 1 phiếu)</label>
+      <label class="checkbox split-moc"><input type="checkbox" id="bulk-split" checked> <span>Cùng khách nhiều mốc giá → <b>mỗi mốc 1 phiếu</b>, ký đúng ngày mốc (bỏ tick = gộp 1 phiếu)</span></label>
       <div class="bulk-btns">
         <button type="button" id="btn-bulk-add">＋ Thêm khách</button>
         <button type="button" id="btn-bulk-clear">🗑 Xoá hết</button>
       </div>
-      <button type="button" id="btn-bulk-see" class="btn-see">👀 Xem trước từng phiếu</button>
+      <button type="button" id="btn-bulk-see" class="btn-see" hidden>👀 Xem trước từng phiếu</button>
       <button type="button" id="btn-bulk-pdf" class="btn-primary">⬇️ Xuất PDF hàng loạt</button>
-      <p class="bulk-note">Mỗi phiếu ra <b>1 file PDF riêng</b>, tên <b>PTTKH_TENKHACHHANG.pdf</b> (có mốc giá thì thêm ngày, VD <b>PTTKH_TENKH_05-11.pdf</b>) (2 trang A4 như mẫu). Kiểm tra từng phiếu ở mục 👀 Xem trước bên dưới trước khi xuất. Thanh toán, phụ gia, chiết khấu, người ký lấy theo phiếu đang mở bên dưới. Ghi chú (mặc định “Thu VAT 25%”) nằm ở cột Ghi chú bảng đơn giá, cạnh giá xuất HĐ. Từng phiếu được lưu vào 🕘 Lịch sử để mở lại sửa riêng.</p>
+      <p class="bulk-note">Mỗi phiếu ra <b>1 file PDF riêng</b>, tên <b>PTTKH_TENKHACHHANG.pdf</b> (có mốc giá thì thêm ngày, VD <b>PTTKH_TENKH_05-11.pdf</b>) (2 trang A4 như mẫu). Kiểm tra bảng trên cho đúng rồi bấm Xuất. Thanh toán, phụ gia, chiết khấu, người ký lấy theo phiếu đang mở bên dưới. Ghi chú (mặc định “Thu VAT 25%”) nằm ở cột Ghi chú bảng đơn giá, cạnh giá xuất HĐ. Từng phiếu được lưu vào 🕘 Lịch sử để mở lại sửa riêng.</p>
     </div>
   </details>
 
@@ -159,7 +159,7 @@
 <div id="bulk-files" class="bulk-files" hidden></div>
 <div id="bulk-bar" class="bulk-bar" hidden>
   <span id="bulk-bar-n"></span>
-  <button type="button" id="btn-bulk-bar-see" class="bb-see">👀 Xem phiếu</button>
+  <button type="button" id="btn-bulk-bar-see" class="bb-see" hidden>👀 Xem phiếu</button>
   <button type="button" id="btn-bulk-bar" class="bb-go">⬇️ Xuất từng file</button>
 </div>
 
@@ -175,9 +175,9 @@
 </details>
 
 <script src="../vendor/html2pdf.bundle.min.js"></script>
-<script src="../shared/gemini-ocr.js?v=100"></script>
-<script src="bulk-parse.js?v=100"></script>
-<script src="app.js?v=100"></script>
+<script src="../shared/gemini-ocr.js?v=101"></script>
+<script src="bulk-parse.js?v=101"></script>
+<script src="app.js?v=101"></script>
 <script>
   window.addEventListener('load', () => {
     if (!window.MkttOCR) return;

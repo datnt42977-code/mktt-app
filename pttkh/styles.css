@@ -211,3 +211,21 @@ body.has-bulk-bar{padding-bottom:80px}
 /* 23/12/2026: xem trước nhiều khách chỉ trang 1, trang 2 mở khi bấm */
 #preview-wrap[hidden]{display:none!important}
 .bpv-p2{display:block;margin:6px auto 0;border:1px dashed #9cc9ac;background:#f5faf6;color:#0a6b3d;border-radius:9px;padding:7px 12px;font-size:12.5px;font-family:inherit;cursor:pointer}
+
+/* 23/12/2026: không xem trước — bảng thông tin rộng ra trên máy tính để thấy đủ cột, không phải kéo ngang */
+#btn-bulk-see[hidden],#btn-bulk-bar-see[hidden],#bulk-pv[hidden]{display:none!important}
+@media(min-width:760px){
+  #bulk{width:min(1180px,calc(100vw - 32px));position:relative;left:50%;transform:translateX(-50%)}
+  #bulk .bulk-in>.hint,#bulk textarea,#bulk .bulk-btns,#bulk .bulk-msg,#bulk>.bulk-in>label,#btn-bulk-pdf,.bulk-note{max-width:620px;margin-left:auto;margin-right:auto}
+}
+@media(min-width:760px){
+  #bulk .btbl{table-layout:fixed;width:100%;min-width:0}
+  #bulk .btbl input{min-width:0!important}
+  #bulk .btbl th:nth-child(1){width:26px} #bulk .btbl th:nth-child(2){width:22.5%} #bulk .btbl th:nth-child(3){width:8.5%}
+  #bulk .btbl th:nth-child(4){width:24%} #bulk .btbl th:nth-child(5){width:5%} #bulk .btbl th:nth-child(6){width:6.5%}
+  #bulk .btbl th:nth-child(7){width:5.5%} #bulk .btbl th:nth-child(8),#bulk .btbl th:nth-child(9){width:7%}
+  #bulk .btbl th:nth-child(10){width:6%} #bulk .btbl th:nth-child(11){width:9.5%} #bulk .btbl th:nth-child(12){width:26px}
+  #bulk .btbl input{padding:7px 2px;font-size:11.5px}
+  #bulk textarea{display:block}
+  #bulk .btbl td input{text-overflow:ellipsis}
+}
