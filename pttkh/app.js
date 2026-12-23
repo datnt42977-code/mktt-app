@@ -35,7 +35,7 @@
   const diffCN = (cn, hd) => { if (!digits(cn) || !digits(hd)) return ''; const d = (parseInt(digits(hd)) || 0) - (parseInt(digits(cn)) || 0);  /* xuất HĐ − công nợ */ return d.toLocaleString('vi-VN'); };
   // Đơn giá chiết khấu dòng 1 = giá trị ô Ghi chú (Giá xuất HĐ − Giá công nợ) của dòng mác đầu tiên có đủ giá
   const ckAuto = (p) => { const m = ((p || STATE).mac || []).find(x => digits(x.cn) && digits(x.hd)); return m ? diffCN(m.cn, m.hd) : ''; };
-  const TEXT_IDS = ['ma_kh', 'cong_trinh', 'kh', 'dia_chi', 'mst', 'nguoi_dd', 'nguoi_lh', 'culy_di', 'culy_ve', 'kl_dk', 'tt_ht', 'tt_th', 'tt_hm', 'hd_ten', 'hd_mst', 'hd_email', 'hd_diachi', 'ykien', 'sign_nvkd'];
+  const TEXT_IDS = ['ma_kh', 'cong_trinh', 'kh', 'dia_chi', 'mst', 'nguoi_dd', 'nguoi_lh', 'culy_di', 'culy_ve', 'kl_dk', 'tt_ht', 'tt_th', 'tt_hm', 'hd_ten', 'hd_mst', 'hd_email', 'hd_diachi', 'ykien', 'sign_nvkd', 'ngay_ky'];
 
   let STATE = blank();
   function blank() {
@@ -47,7 +47,7 @@
       tt_ht: 'Thanh Toán Trước', tt_th: '', tt_hm: '',
       hd_ten: '', hd_mst: '', hd_email: '', hd_diachi: '',
       ck: [{ ng: 'NGUYỄN TẤN ĐẠT', cv: 'KD', sdt: '', dg: '', gc: 'Thuế 25%' }, { ng: '', cv: '', sdt: '', dg: '', gc: '' }, { ng: '', cv: '', sdt: '', dg: '', gc: '' }],
-      ykien: '', sign_nvkd: '', kysong: true, signV2: true, ckGcInit: true, ttInit: true,
+      ykien: '', sign_nvkd: '', ngay_ky: '', kysong: true, signV2: true, ckGcInit: true, ttInit: true,
     };
   }
 
@@ -160,6 +160,19 @@
   const nb = (v) => esc(v) || '&nbsp;';
   // Chiều cao dòng bảng đơn giá như Word: 3 dòng mác 19.6 / 22.6 / 19.9pt, các dòng phụ gia 19.85pt
   const MAC_H = [19.6, 22.6, 19.9];
+  // Ngày ký: "05/11" / "05/11/2026" / "5.11.26" -> {d,m,y}. Không ghi năm = năm nay; rơi vào tương lai thì lùi 1 năm (23/12/2026)
+  function parseNgay(x) {
+    const m = String(x || '').trim().replace(/^t[uừ]\s*/i, '').match(/^(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?$/);
+    if (!m) return null;
+    const d = +m[1], mo = +m[2]; if (!(d >= 1 && d <= 31 && mo >= 1 && mo <= 12)) return null;
+    const now = new Date(); let y = m[3] ? +m[3] : now.getFullYear(); if (y < 100) y += 2000;
+    if (!m[3] && new Date(y, mo - 1, d) > now) y -= 1;
+    return { d, m: mo, y };
+  }
+  const p2 = (n) => ('0' + n).slice(-2);
+  const fmtNgay = (x) => { const t = parseNgay(x); return t ? `${p2(t.d)}/${p2(t.m)}/${t.y}` : ''; };
+  // trống = để dấu chấm điền tay như mẫu Word
+  function dateLine(x) { const t = parseNgay(x); return t ? `TP HCM, Ngày ${p2(t.d)} tháng ${p2(t.m)} năm ${t.y}` : 'TP HCM, Ngày ....... tháng ....... năm ...........'; }
   function pageHTML(p, which) {
     const foot = '<img class="foot" src="assets/footer-banner.png" alt="">';
     if (which === 1) {
@@ -206,7 +219,7 @@
         <tbody>${ckRows}</tbody></table>
       <div class="ln h" style="margin-top:5.2pt">VI/ Ý KIẾN</div>
       ${ykLines}
-      <div class="ln date" style="margin-top:12.9pt;margin-bottom:6.6pt">TP HCM, Ngày ....... tháng ....... năm ...........</div>
+      <div class="ln date" style="margin-top:12.9pt;margin-bottom:6.6pt">${dateLine(p.ngay_ky)}</div>
       <div class="sign">
         <div style="width:170.25pt"><div>TỔNG GIÁM ĐỐC</div><div class="gap"></div><div>LÊ THANH TÂM</div></div>
         <div style="width:170.65pt"><div>PHÒNG KINH DOANH</div><div class="gap"></div><div>NGUYỄN THỊ BÉ</div></div>
@@ -275,6 +288,10 @@
 
   // ---------- Nhập nhiều khách -> mỗi khách 1 phiếu ----------
   const BULK_KEY = 'pttkh-mktt-bulk-v1';
+  // 23/12/2026 anh Đạt: cùng khách nhiều mốc giá → MỖI MỐC 1 PHIẾU, ký đúng ngày mốc (mặc định). Bỏ tick = gộp 1 phiếu nhiều dòng giá như 21/12.
+  const SPLIT_KEY = 'pttkh-mktt-split-moc';
+  const splitMoc = () => { try { return localStorage.getItem(SPLIT_KEY) !== '0'; } catch (_) { return true; } };
+  const mocKey = (r) => fmtNgay(r.moc) || String(r.moc || '').trim();
   let BULK = [];
   const VAT = () => (window.PttkhBulk && window.PttkhBulk.VAT_DEFAULT) || 'Thu VAT 25%';
   function loadBulk() { try { const a = JSON.parse(localStorage.getItem(BULK_KEY) || '[]'); BULK = Array.isArray(a) ? a : []; } catch (_) { BULK = []; } fixRows(); }
@@ -297,7 +314,7 @@
     const g = [];
     BULK.filter(r => String(r.kh || '').trim()).forEach(r => {
       // khác MST = khác khách, dù tên giống nhau (21/12/2026: 6 khách bị gộp 1 phiếu vì tên đọc ra giống nhau)
-      const key = String(r.kh).trim().toUpperCase() + '|' + String(r.ct || '').trim().toUpperCase() + '|' + String(r.mst || '').replace(/\s/g, '');
+      const key = String(r.kh).trim().toUpperCase() + '|' + String(r.ct || '').trim().toUpperCase() + '|' + String(r.mst || '').replace(/\s/g, '') + (splitMoc() ? '|' + mocKey(r) : '');
       const last = g[g.length - 1];
       if (last && last.key === key) last.rows.push(r); else g.push({ key, rows: [r] });
     });
@@ -307,31 +324,31 @@
   function renderBulk() {
     const body = $('bulk-body'); if (!body) return;
     body.innerHTML = BULK.map((r, i) => `<tr>
-      <td class="stt">${i + 1}</td>
-      <td><input class="l" data-b="kh" data-i="${i}" value="${esc(r.kh)}" placeholder="Tên khách" style="min-width:210px"></td>
-      <td><input data-b="mst" data-i="${i}" value="${esc(r.mst || '')}" style="min-width:96px"></td>
-      <td><input class="l" data-b="dc" data-i="${i}" value="${esc(r.dc || '')}" placeholder="Địa chỉ" style="min-width:180px"></td>
-      <td><input class="l" data-b="ct" data-i="${i}" value="${esc(r.ct)}" style="min-width:110px"></td>
-      <td><input data-b="mac" data-i="${i}" value="${esc(r.mac)}" placeholder="M250 R28 S10" style="min-width:112px"></td>
-      <td><input data-b="moc" data-i="${i}" value="${esc(r.moc || '')}" placeholder="01/09" title="Ngày áp dụng giá. Một khách nhiều mốc giá: mỗi mốc 1 dòng, cùng tên + MST → gộp 1 phiếu" style="min-width:70px"></td>
-      <td><input data-b="cn" data-i="${i}" value="${esc(r.cn)}" inputmode="numeric" placeholder="0" style="min-width:92px"></td>
-      <td><input data-b="hd" data-i="${i}" value="${esc(r.hd)}" inputmode="numeric" placeholder="0" style="min-width:92px"></td>
-      <td><input class="l" data-b="gc" data-i="${i}" value="${esc(r.gc)}" placeholder="Tự tính" style="min-width:90px"></td>
-      <td><input class="l" data-b="tt" data-i="${i}" value="${esc(r.tt || '')}" placeholder="Thanh Toán Trước" style="min-width:140px"></td>
-      <td><span class="del" data-bdel="${i}">✕</span></td>
+      <td class="stt" data-n="${i + 1}">${i + 1}</td>
+      <td data-l="Khách hàng"><input class="l" data-b="kh" data-i="${i}" value="${esc(r.kh)}" placeholder="Tên khách" style="min-width:210px"></td>
+      <td data-l="MST"><input data-b="mst" data-i="${i}" value="${esc(r.mst || '')}" style="min-width:96px"></td>
+      <td data-l="Địa chỉ"><input class="l" data-b="dc" data-i="${i}" value="${esc(r.dc || '')}" placeholder="Địa chỉ" style="min-width:180px"></td>
+      <td data-l="Công trình"><input class="l" data-b="ct" data-i="${i}" value="${esc(r.ct)}" style="min-width:110px"></td>
+      <td data-l="Mác"><input data-b="mac" data-i="${i}" value="${esc(r.mac)}" placeholder="M250 R28 S10" style="min-width:112px"></td>
+      <td data-l="Mốc giá / ngày ký"><input data-b="moc" data-i="${i}" value="${esc(r.moc || '')}" placeholder="01/09" title="Ngày áp dụng giá. Một khách nhiều mốc giá: mỗi mốc 1 dòng, cùng tên + MST → gộp 1 phiếu" style="min-width:70px"></td>
+      <td data-l="Giá công nợ"><input data-b="cn" data-i="${i}" value="${esc(r.cn)}" inputmode="numeric" placeholder="0" style="min-width:92px"></td>
+      <td data-l="Giá xuất HĐ"><input data-b="hd" data-i="${i}" value="${esc(r.hd)}" inputmode="numeric" placeholder="0" style="min-width:92px"></td>
+      <td data-l="Ghi chú"><input class="l" data-b="gc" data-i="${i}" value="${esc(r.gc)}" placeholder="Tự tính" style="min-width:90px"></td>
+      <td data-l="Thanh toán"><input class="l" data-b="tt" data-i="${i}" value="${esc(r.tt || '')}" placeholder="Thanh Toán Trước" style="min-width:140px"></td>
+      <td class="x"><span class="del" data-bdel="${i}" title="Xoá dòng">✕</span></td>
     </tr>`).join('') || '<tr><td colspan="12" style="padding:12px;color:#789">Chưa có khách nào. Dán danh sách vào ô trên rồi bấm “Tách danh sách”.</td></tr>';
     updBulkBtn(); schedPreview();
   }
   // nút trong mục + thanh dính dưới màn hình "Xuất PDF tổng N khách" (14/12/2026: anh không thấy nút xuất tổng vì mục bị thu gọn)
   function updBulkBtn() {
     const n = bulkGroups().length;
-    $('btn-bulk-pdf').textContent = n ? `⬇️ Xuất ${n} file PDF (mỗi khách 1 file)` : '⬇️ Xuất PDF hàng loạt';
+    $('btn-bulk-pdf').textContent = n > 1 ? `⬇️ Xuất cả ${n} file PDF cùng lúc` : n ? '⬇️ Xuất 1 file PDF' : '⬇️ Xuất PDF hàng loạt';
     $('btn-bulk-pdf').disabled = !n;
     if ($('btn-bulk-see')) { $('btn-bulk-see').textContent = n ? `👀 Xem trước ${n} phiếu` : '👀 Xem trước từng phiếu'; $('btn-bulk-see').disabled = !n; }
     const bar = $('bulk-bar'); if (!bar) return;
     bar.hidden = !n;
-    $('btn-bulk-bar').textContent = `⬇️ Xuất ${n} file`;
-    $('bulk-bar-n').textContent = n ? `${n} khách trong danh sách` : '';
+    $('btn-bulk-bar').textContent = n > 1 ? `⬇️ Xuất cả ${n} file` : '⬇️ Xuất 1 file';
+    $('bulk-bar-n').textContent = n ? `${n} phiếu → ${n} file PDF` : '';
     document.body.classList.toggle('has-bulk-bar', !!n);
   }
   function showBulk() { const d = $('bulk'); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); } }
@@ -356,7 +373,7 @@
   function noPriceNames() { const ok = new Set(BULK.filter(hasPrice).map(r => String(r.kh).trim().toUpperCase())); return [...new Set(BULK.filter(r => String(r.kh || '').trim() && !ok.has(String(r.kh).trim().toUpperCase())).map(r => String(r.kh).trim()))]; }
   function makeState(base, rows) {
     const S = JSON.parse(JSON.stringify(base)); delete S._id; migrateAddon(S);
-    Object.assign(S, { ma_kh: '', cong_trinh: rows[0].ct || '', kh: String(rows[0].kh).trim(), dia_chi: '', mst: '', nguoi_dd: '', nguoi_lh: '',
+    Object.assign(S, { ngay_ky: '', ma_kh: '', cong_trinh: rows[0].ct || '', kh: String(rows[0].kh).trim(), dia_chi: '', mst: '', nguoi_dd: '', nguoi_lh: '',
       culy_di: '', culy_ve: '', kl_dk: '', hd_ten: '', hd_mst: '', hd_email: '', hd_diachi: '', ykien: '' });
     S.mac = blank().mac;
     if (rows[0].mst) S.mst = String(rows[0].mst).trim();
@@ -371,7 +388,9 @@
     S.ck = S.ck.map(c => Object.assign({}, c));
     // Khách có MỐC GIÁ (ngày áp dụng): các dòng giá xếp đúng thứ tự từ trên xuống, mác ghi kèm "(từ dd/mm)";
     // chiết khấu mỗi mốc 1 dòng = chênh lệch của mốc đó (21/12/2026, CTY LŨNG LÔ 4 mốc giá)
-    if (rows.some(r => String(r.moc || '').trim())) {
+    const mocs = [...new Set(rows.map(mocKey).filter(Boolean))];
+    if (mocs.length === 1 && splitMoc()) S.ngay_ky = fmtNgay(rows[0].moc);
+    if (mocs.length > 1 || (mocs.length === 1 && !splitMoc())) {
       const mocOf = (r) => String(r.moc || '').trim();
       const gcOf = (r) => (r.gc && r.gc !== VAT()) ? String(r.gc).trim() : '';
       S.mac = rows.map(r => ({ m: (r.mac || 'M250 R28 S10') + (mocOf(r) ? ` (từ ${mocOf(r)})` : ''), s: '10±2', cn: r.cn || '', hd: r.hd || '', gc: gcOf(r) }));
@@ -385,7 +404,11 @@
   let BULK_FILES = [], EXPORTING = false;
   function fileNames(groups) {
     const seen = {};
-    return groups.map(g => { const k = nameKey(String(g[0].kh).trim()); seen[k] = (seen[k] || 0) + 1; return `PTTKH_${k}${seen[k] > 1 ? '_' + seen[k] : ''}.pdf`; });
+    return groups.map(g => {
+      const t = splitMoc() ? parseNgay(g[0].moc) : null;
+      const k = nameKey(String(g[0].kh).trim()) + (t ? `_${p2(t.d)}-${p2(t.m)}` : '');
+      seen[k] = (seen[k] || 0) + 1; return `PTTKH_${k}${seen[k] > 1 ? '_' + seen[k] : ''}.pdf`;
+    });
   }
   function downloadBlob(blob, name) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
@@ -473,16 +496,22 @@
     const box = $('bulk-pv'), list = $('bulk-pv-list'); if (!box || !list) return;
     if (EXPORTING) { schedPreview(); return; }
     const groups = bulkGroups(); box.hidden = !groups.length;
-    $('bulk-pv-sum').textContent = `📑 Xem trước ${groups.length} phiếu (mỗi khách 1 phiếu)`;
+    $('bulk-pv-sum').textContent = `📑 Xem trước ${groups.length} phiếu`;
     if (!groups.length || !box.open) { if (!groups.length) list.innerHTML = ''; return; }
     collect();
     const names = fileNames(groups);
     list.innerHTML = groups.map((g, i) => {
       const S = makeState(STATE, g);
       const miss = g.some(r => !digits(r.cn) || !digits(r.hd));
-      return `<section class="bpv-item" id="bpv-${i}"><div class="bpv-bar"><span class="n">${i + 1}/${groups.length}</span><span class="k">${esc(S.kh)}</span>${miss ? '<span class="w">⚠ thiếu giá</span>' : ''}${S.dia_chi ? '' : '<span class="w">⚠ chưa có địa chỉ</span>'}<button type="button" data-bpv-edit="${BULK.indexOf(g[0])}">✏️ Sửa</button><button type="button" data-bpv-dl="${i}" title="${esc(names[i])}">⬇️ Tải riêng</button></div><div class="bpv-wrap"><div class="doc">${docHTML(S)}</div></div></section>`;
+      return `<section class="bpv-item" id="bpv-${i}"><div class="bpv-bar"><span class="n">${i + 1}/${groups.length}</span><span class="k">${esc(S.kh)}${S.ngay_ky ? `<small>ký ngày ${esc(S.ngay_ky)}</small>` : ''}</span>${miss ? '<span class="w">⚠ thiếu giá</span>' : ''}${S.dia_chi ? '' : '<span class="w">⚠ chưa có địa chỉ</span>'}<button type="button" data-bpv-edit="${BULK.indexOf(g[0])}">✏️ Sửa</button><button type="button" data-bpv-dl="${i}" title="${esc(names[i])}">⬇️ Tải riêng</button></div><div class="bpv-wrap"><div class="doc">${docHTML(S)}</div></div></section>`;
     }).join('');
+    fitPreview();
   }
+  // phiếu A4 (595pt ≈ 794px) thu nhỏ vừa khung xem trước — máy tính lẫn điện thoại không bị cắt mép
+  function fitPreview() {
+    document.querySelectorAll('.bpv-wrap').forEach(w => { const d = w.firstElementChild; if (!d) return; d.style.zoom = ''; const k = Math.min(1, (w.clientWidth - 2) / (d.offsetWidth || 794)); d.style.zoom = k > 0 ? k.toFixed(3) : ''; });
+  }
+  window.addEventListener('resize', () => { clearTimeout(window.__pvFitT); window.__pvFitT = setTimeout(fitPreview, 150); });
   function schedPreview() { clearTimeout(pvTimer); pvTimer = setTimeout(renderBulkPreview, 350); }
   function openPreview() { const b = $('bulk-pv'); if (!b) return; b.hidden = false; b.open = true; renderBulkPreview(); setTimeout(() => b.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }
   function editRow(i) {
@@ -491,7 +520,9 @@
     setTimeout(() => { tr.scrollIntoView({ behavior: 'smooth', block: 'center' }); tr.classList.add('hl'); const inp = tr.querySelector('input[data-b="kh"]'); if (inp) inp.focus({ preventScroll: true }); setTimeout(() => tr.classList.remove('hl'), 2500); }, 80);
   }
   function initBulk() {
-    loadBulk(); if (bulkGroups().length && $('bulk-pv')) $('bulk-pv').open = true; renderBulk();
+    loadBulk(); if (bulkGroups().length && $('bulk-pv')) $('bulk-pv').open = true;
+    const sp = $('bulk-split'); if (sp) { sp.checked = splitMoc(); sp.onchange = () => { try { localStorage.setItem(SPLIT_KEY, sp.checked ? '1' : '0'); } catch (_) {} renderBulk(); const n = bulkGroups().length; bulkMsg(sp.checked ? `Mỗi mốc giá 1 phiếu, ký đúng ngày mốc → ${n} phiếu.` : `Gộp các mốc giá của cùng khách vào 1 phiếu → ${n} phiếu.`); }; }
+    renderBulk();
     $('btn-bulk-parse').onclick = () => {
       const t = $('bulk-text').value;
       if (!t.trim()) { bulkMsg('Anh dán danh sách khách vào ô trên trước nha.', true); return; }

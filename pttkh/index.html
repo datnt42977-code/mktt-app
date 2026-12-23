@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Phiếu KH">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=93">
+<link rel="stylesheet" href="styles.css?v=96">
 </head>
 <body>
 
@@ -45,17 +45,18 @@
       <div id="bulk-msg" class="bulk-msg" hidden></div>
       <div class="tbl-scroll">
         <table class="mtbl btbl">
-          <thead><tr><th>#</th><th>Khách hàng</th><th>MST</th><th>Địa chỉ</th><th>Công trình</th><th>Mác</th><th>Mốc giá<br>(từ ngày)</th><th>Giá công nợ</th><th>Giá xuất HĐ</th><th>Ghi chú</th><th>Thanh toán</th><th></th></tr></thead>
+          <thead><tr><th>#</th><th>Khách hàng</th><th>MST</th><th>Địa chỉ</th><th>Công trình</th><th>Mác</th><th>Mốc giá /<br>ngày ký</th><th>Giá công nợ</th><th>Giá xuất HĐ</th><th>Ghi chú</th><th>Thanh toán</th><th></th></tr></thead>
           <tbody id="bulk-body"></tbody>
         </table>
       </div>
+      <label class="checkbox split-moc"><input type="checkbox" id="bulk-split" checked> Cùng khách nhiều mốc giá → <b>mỗi mốc 1 phiếu</b>, ký đúng ngày mốc (bỏ tick = gộp 1 phiếu)</label>
       <div class="bulk-btns">
         <button type="button" id="btn-bulk-add">＋ Thêm khách</button>
         <button type="button" id="btn-bulk-clear">🗑 Xoá hết</button>
       </div>
       <button type="button" id="btn-bulk-see" class="btn-see">👀 Xem trước từng phiếu</button>
       <button type="button" id="btn-bulk-pdf" class="btn-primary">⬇️ Xuất PDF hàng loạt</button>
-      <p class="bulk-note">Mỗi khách ra <b>1 file PDF riêng</b>, tên <b>PTTKH_TENKHACHHANG.pdf</b> (2 trang A4 như mẫu). Kiểm tra từng phiếu ở mục 👀 Xem trước bên dưới trước khi xuất. Thanh toán, phụ gia, chiết khấu, người ký lấy theo phiếu đang mở bên dưới. Ghi chú (mặc định “Thu VAT 25%”) nằm ở cột Ghi chú bảng đơn giá, cạnh giá xuất HĐ. Từng phiếu được lưu vào 🕘 Lịch sử để mở lại sửa riêng.</p>
+      <p class="bulk-note">Mỗi phiếu ra <b>1 file PDF riêng</b>, tên <b>PTTKH_TENKHACHHANG.pdf</b> (có mốc giá thì thêm ngày, VD <b>PTTKH_TENKH_05-11.pdf</b>) (2 trang A4 như mẫu). Kiểm tra từng phiếu ở mục 👀 Xem trước bên dưới trước khi xuất. Thanh toán, phụ gia, chiết khấu, người ký lấy theo phiếu đang mở bên dưới. Ghi chú (mặc định “Thu VAT 25%”) nằm ở cột Ghi chú bảng đơn giá, cạnh giá xuất HĐ. Từng phiếu được lưu vào 🕘 Lịch sử để mở lại sửa riêng.</p>
     </div>
   </details>
 
@@ -144,6 +145,7 @@
   <fieldset>
     <legend>VI. Ý kiến &amp; chữ ký</legend>
     <label>Ý kiến <textarea id="f-ykien" maxlength="500" rows="2"></textarea></label>
+    <label>Ngày ký <input type="text" id="f-ngay_ky" maxlength="12" inputmode="numeric" placeholder="VD 05/11/2026 — để trống = điền tay"></label>
     <label>Tên NV Kinh doanh (ký) <input type="text" id="f-sign_nvkd" maxlength="60" value="" placeholder="Để trống"></label>
     <label class="checkbox"><input type="checkbox" id="f-kyten"> ✍️ Chèn chữ ký NV Kinh doanh lên phiếu (bỏ tick = để trống ký sống)</label>
   </fieldset>
@@ -172,9 +174,9 @@
 </details>
 
 <script src="../vendor/html2pdf.bundle.min.js"></script>
-<script src="../shared/gemini-ocr.js?v=93"></script>
-<script src="bulk-parse.js?v=93"></script>
-<script src="app.js?v=93"></script>
+<script src="../shared/gemini-ocr.js?v=96"></script>
+<script src="bulk-parse.js?v=96"></script>
+<script src="app.js?v=96"></script>
 <script>
   window.addEventListener('load', () => {
     if (!window.MkttOCR) return;

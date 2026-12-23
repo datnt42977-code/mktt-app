@@ -138,9 +138,43 @@
     if (money[0]) r.cn = money[0]; if (money[1]) r.hd = money[1];
     return r.kh ? r : null;
   }
+  // 23/12/2026: dòng Excel copy qua Zalo/chat mất Tab, chỉ còn dấu cách:
+  //   307646097 MR Đạt CN ĐINH NGUYỄN THIÊN KIM - ANH LUÂN 871 Trần Xuân Soạn, Phường Tân Hưng, Quận 7, TP Hồ Chí Minh TTT 1.780.000 1.655.000 125.000 05/11
+  //   = MST | NV | Tên khách (IN HOA) | Địa chỉ (bắt đầu bằng số nhà) | TT | giá CN | giá HĐ | chênh lệch | mốc giá
+  function parseSpaced(line) {
+    const s = String(line || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+    const m0 = s.match(/^(\d{9,14}(?:-\w+)?)\s+(.+)$/); if (!m0) return null;
+    const r = { kh: '', ct: '', mac: '', cn: 0, hd: 0, gc: '', mst: fixMst(m0[1]), tt: '', dc: '', moc: '' };
+    let rest = m0[2];
+    const mm = rest.match(/\s((?:t[uừ]\s*)?\d{1,2}[\/.\-]\d{1,2}(?:[\/.\-]\d{2,4})?)$/i);
+    if (mm) { r.moc = normMoc(mm[1]); rest = rest.slice(0, mm.index); }
+    // các số tiền dính liền ở cuối dòng
+    const money = [];
+    let t;
+    while ((t = rest.match(/\s(\d{1,3}(?:[.,]\d{3})+)$/))) { money.unshift(normMoney(t[1])); rest = rest.slice(0, t.index); }
+    const big = money.filter(v => v >= MIN_PRICE), small = money.filter(v => v < MIN_PRICE);
+    if (!big.length) return null;
+    r.cn = big[0]; if (big[1]) r.hd = big[1];
+    if (small.length) r.gc = small.map(v => v.toLocaleString('vi-VN')).join('; ');
+    const tm = rest.match(/\s(TTT|TTS|CN|Thanh to[aá]n tr[uư][oớ]c|Thanh to[aá]n sau|C[oô]ng n[oợ])$/i);
+    if (tm) { r.tt = normTT(tm[1]); rest = rest.slice(0, tm.index); }
+    const nv = rest.match(/^((?:mr|ms|mrs|nv|a\.|c\.|anh|chị)\.?\s+\S+)\s+/i);
+    if (nv) { r.nv = nv[1]; rest = rest.slice(nv[0].length); }
+    // địa chỉ = từ số nhà đầu tiên đứng trước 1 chữ thường (tên khách viết IN HOA)
+    const words = rest.split(' ');
+    let cut = -1;
+    for (let i = 1; i < words.length; i++) {
+      const w = words[i], nx = words[i + 1] || '';
+      if ((/^\d/.test(w) && nx && nx !== nx.toUpperCase()) || /^(s[oố]|l[oô]|[aấ]p|t[oổ])$/i.test(w) && /^\d/.test(nx)) { cut = i; break; }
+    }
+    if (cut > 0) { r.kh = words.slice(0, cut).join(' ').toUpperCase(); r.dc = words.slice(cut).join(' '); }
+    else r.kh = rest.toUpperCase();
+    r.kh = clean(r.kh);
+    return r.kh ? r : null;
+  }
   function parseText(text) {
     const rows = [];
-    String(text || '').split(/\r?\n/).forEach(l => { if (isHeader(l)) return; const r = (l.includes('\t') && parseCols(l)) || parseLine(l); if (r) rows.push(r); });
+    String(text || '').split(/\r?\n/).forEach(l => { if (isHeader(l)) return; const r = (l.includes('\t') && parseCols(l)) || (!l.includes('\t') && parseSpaced(l)) || parseLine(l); if (r) rows.push(r); });
     return finish(rows);
   }
 
@@ -153,7 +187,7 @@
     })).filter(r => r.kh || r.cn || r.hd || r.mac));
   }
 
-  const api = { parseText, parseLine, normMoney, fromOCR, VAT_DEFAULT };
+  const api = { parseText, parseLine, parseSpaced, normMoney, fromOCR, VAT_DEFAULT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.PttkhBulk = api;
 })(typeof window !== 'undefined' ? window : globalThis);
