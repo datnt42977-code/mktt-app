@@ -308,7 +308,7 @@
     if (changed) saveBulk();
   }
   function saveBulk() { try { localStorage.setItem(BULK_KEY, JSON.stringify(BULK)); } catch (_) {} }
-  const toRow = (r) => ({ kh: r.kh || '', ct: r.ct || '', mac: r.mac || '', cn: r.cn ? money(r.cn) : '', hd: r.hd ? money(r.hd) : '', gc: (r.gc && r.gc !== VAT()) ? r.gc : '', mst: r.mst || '', tt: r.tt || '', dc: r.dc || '', moc: r.moc || '' });
+  const toRow = (r) => ({ nghi: Array.isArray(r.nghi) ? r.nghi : [], kh: r.kh || '', ct: r.ct || '', mac: r.mac || '', cn: r.cn ? money(r.cn) : '', hd: r.hd ? money(r.hd) : '', gc: (r.gc && r.gc !== VAT()) ? r.gc : '', mst: r.mst || '', tt: r.tt || '', dc: r.dc || '', moc: r.moc || '' });
   // khách liền nhau cùng tên + cùng công trình = 1 phiếu (nhiều mác)
   function bulkGroups() {
     const g = [];
@@ -337,6 +337,7 @@
       <td data-l="Thanh toán"><input class="l" data-b="tt" data-i="${i}" value="${esc(r.tt || '')}" placeholder="Thanh Toán Trước" style="min-width:140px"></td>
       <td class="x"><span class="del" data-bdel="${i}" title="Xoá dòng">✕</span></td>
     </tr>`).join('') || '<tr><td colspan="12" style="padding:12px;color:#789">Chưa có khách nào. Dán danh sách vào ô trên rồi bấm “Tách danh sách”.</td></tr>';
+    BULK.forEach((r, i) => (r.nghi || []).forEach((f) => { const inp = body.querySelector(`input[data-b="${f}"][data-i="${i}"]`); if (inp) { inp.classList.add('nghi'); inp.title = 'Các lần AI đọc ra khác nhau ở ô này, anh nhìn ảnh kiểm lại giúp em'; } }));
     updBulkBtn(); schedPreview();
   }
   // nút trong mục + thanh dính dưới màn hình "Xuất PDF tổng N khách" (14/12/2026: anh không thấy nút xuất tổng vì mục bị thu gọn)
@@ -345,6 +346,7 @@
     $('btn-bulk-pdf').textContent = n > 1 ? `⬇️ Xuất cả ${n} file PDF cùng lúc` : n ? '⬇️ Xuất 1 file PDF' : '⬇️ Xuất PDF hàng loạt';
     $('btn-bulk-pdf').disabled = !n;
     if ($('btn-bulk-see')) { $('btn-bulk-see').textContent = n ? `👀 Xem trước ${n} phiếu` : '👀 Xem trước từng phiếu'; $('btn-bulk-see').disabled = !n; }
+    const warn = $('pdf-bulk-warn'); if (warn) { warn.hidden = n < 2; warn.innerHTML = n > 1 ? `⚠ Đang có <b>${n} phiếu</b> trong bảng nhiều khách. Nút xanh dưới đây chỉ tải <b>1 phiếu đang mở</b>. Muốn cả ${n} phiếu thì bấm <b>⬇️ Xuất cả ${n} file</b> ở thanh dưới cùng.` : ''; }
     const bar = $('bulk-bar'); if (!bar) return;
     bar.hidden = !n;
     $('btn-bulk-bar').textContent = n > 1 ? `⬇️ Xuất cả ${n} file` : '⬇️ Xuất 1 file';
@@ -354,7 +356,23 @@
   function showBulk() { const d = $('bulk'); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); } }
   function bulkMsg(t, err) { const m = $('bulk-msg'); m.textContent = t || ''; m.className = 'bulk-msg' + (err ? ' err' : ''); m.hidden = !t; }
   // 21/12/2026: mỗi lần đọc ảnh / tách danh sách = THAY danh sách mới (không cộng dồn với lần đọc trước → hết bị 19 phiếu cho 9 dòng)
+  // Ô tên trong ảnh Excel hay bị cắt ("ĐINH NGUYỄN THIÊN KIM -") → cùng MST đã có phiếu/khách tên ĐỦ hơn trong máy thì lấy tên đủ
+  const normName = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'D').replace(/[^A-Za-z0-9]+/g, '').toUpperCase();
+  const mstKey = (x) => String(x || '').replace(/\D/g, '').replace(/^0+/, '');
+  function fullNames(rows) {
+    const known = [];
+    getHistory().forEach(h => { const st = h && h.state; if (st && st.kh) known.push({ kh: st.kh, mst: st.mst }); });
+    BULK.forEach(r => known.push({ kh: r.kh, mst: r.mst }));
+    let fixed = 0;
+    rows.forEach(r => {
+      const m = mstKey(r.mst), me = normName(r.kh); if (!m || !me) return;
+      const hit = known.filter(k => mstKey(k.mst) === m && normName(k.kh).includes(me) && normName(k.kh).length > me.length).sort((a, b) => String(b.kh).length - String(a.kh).length)[0];
+      if (hit) { r.kh = String(hit.kh).trim().toUpperCase(); fixed++; }
+    });
+    return fixed;
+  }
   function addBulkRows(rows, how) {
+    const nFull = rows.length ? fullNames(rows) : 0;
     if (!rows.length) { bulkMsg('Không tách được khách nào. Mỗi dòng 1 khách: tên, giá công nợ, giá xuất HĐ.', true); return; }
     BULK = rows.map(toRow); fixRows();
     // dòng không có giá: bỏ hẳn khỏi bảng (anh Đạt 21/12/2026: "không có giá thì đừng làm")
@@ -367,7 +385,9 @@
     const n = bulkGroups().length;
     showBulk(); const pv = $('bulk-pv'); if (pv) { pv.hidden = false; pv.open = true; renderBulkPreview(); }
     if (allNoPrice) { bulkMsg(`✅ ${how} ${BULK.length} khách nhưng ảnh không có giá. Anh gõ giá công nợ / giá xuất HĐ vào bảng bên dưới là ra phiếu.`); return; }
-    bulkMsg(`✅ ${how} ${rows.length} dòng → ${n} phiếu.` + (skip.length ? ` Đã bỏ ${skip.length} dòng không có giá: ${skip.join(', ')}.` : '') + ' Phiếu từng khách đã hiện ở mục 👀 Xem trước bên dưới, anh kiểm tra rồi bấm Xuất.');
+    const nNghi = BULK.reduce((a, r) => a + ((r.nghi || []).length ? 1 : 0), 0);
+    const reads = rows._reads ? ` (đọc kỹ ${rows._reads} lần, đối chiếu từng ô)` : '';
+    bulkMsg(`✅ ${how} ${rows.length} dòng → ${n} phiếu${reads}.` + (nFull ? ` Tên bị cắt trong ảnh đã lấy đủ theo MST từ phiếu cũ (${nFull} dòng).` : '') + (skip.length ? ` Đã bỏ ${skip.length} dòng không có giá: ${skip.join(', ')}.` : '') + (nNghi ? ` ⚠ ${nNghi} dòng có ô tô vàng: các lần đọc ra khác nhau, anh nhìn ảnh kiểm lại.` : ' Các lần đọc khớp nhau.') + ' Phiếu từng khách ở mục 👀 Xem trước bên dưới.');
   }
   const hasPrice = (r) => !!(digits(r.cn) || digits(r.hd));
   function noPriceNames() { const ok = new Set(BULK.filter(hasPrice).map(r => String(r.kh).trim().toUpperCase())); return [...new Set(BULK.filter(r => String(r.kh || '').trim() && !ok.has(String(r.kh).trim().toUpperCase())).map(r => String(r.kh).trim()))]; }
@@ -530,7 +550,7 @@
     };
     $('btn-bulk-ocr').onclick = () => {
       if (!window.MkttOCR || !window.MkttOCR.open) { bulkMsg('Chưa tải được phần đọc ảnh. Kiểm tra mạng rồi thử lại.', true); return; }
-      window.MkttOCR.open('pttkh_list', (d) => addBulkRows(window.PttkhBulk.fromOCR(d), 'AI đọc được'));
+      window.MkttOCR.open('pttkh_list', (d) => { const rows = window.PttkhBulk.fromOCR(d); rows._reads = d && d._reads; addBulkRows(rows, 'AI đọc được'); });
     };
     $('btn-bulk-add').onclick = () => { BULK.push(toRow({})); saveBulk(); renderBulk(); };
     $('btn-bulk-clear').onclick = () => { if (!BULK.length || confirm('Xoá hết danh sách khách trong bảng?')) { BULK = []; saveBulk(); renderBulk(); bulkMsg(''); } };
@@ -547,7 +567,7 @@
     $('bulk-body').addEventListener('input', (e) => {
       const d = e.target.dataset; if (!d.b) return;
       const r = BULK[+d.i]; if (!r) return;
-      r[d.b] = e.target.value; saveBulk();
+      r[d.b] = e.target.value; if (r.nghi && r.nghi.includes(d.b)) { r.nghi = r.nghi.filter(x => x !== d.b); e.target.classList.remove('nghi'); } saveBulk();
       updBulkBtn();
       schedPreview();
     });
@@ -570,7 +590,10 @@
     bulkMsg(`⏳ Ảnh có ${n || 'nhiều'} khách — AI đang đọc cả danh sách vào bảng...`);
     try {
       const d = await window.MkttOCR.read('pttkh_list', input, (t) => bulkMsg(t));
-      addBulkRows(window.PttkhBulk.fromOCR(d), 'AI đọc được');
+      const rows = window.PttkhBulk.fromOCR(d); rows._reads = d && d._reads;
+      addBulkRows(rows, 'AI đọc được');
+      // phiếu đang mở ở trên đổi thành phiếu 1 của danh sách → không còn hiện / tải nhầm phiếu khách cũ
+      const g = bulkGroups(); if (g.length) { STATE = makeState(STATE, g[0]); apply(); saveDraft(); }
     } catch (e) { bulkMsg('❌ Đọc danh sách lỗi: ' + (e.message || e) + '. Anh bấm “📷 Chụp / chọn ảnh” trong mục này để thử lại.', true); }
     finally { bulkReading = false; }
   };

@@ -182,8 +182,9 @@
   function fromOCR(d) {
     const list = (d && Array.isArray(d.rows)) ? d.rows : [];
     return finish(list.map(r => ({
-      kh: clean(r.kh).toUpperCase(), ct: clean(r.cong_trinh), mac: fmtMac(r.mac),
+      kh: clean(r.kh).replace(/\s*[-–]\s*$/, '').toUpperCase(), ct: clean(r.cong_trinh), mac: fmtMac(r.mac),
       cn: normMoney(r.cn), hd: normMoney(r.hd), gc: clean(r.gc), mst: fixMst(r.mst), tt: normTT(r.tt), dc: clean(r.dia_chi), moc: MOC_RE.test(clean(r.moc)) ? normMoc(r.moc) : '',
+      nghi: Array.isArray(r._nghi) ? r._nghi.map((f) => ({ cong_trinh: 'ct', dia_chi: 'dc' }[f] || f)) : [],
     })).filter(r => r.kh || r.cn || r.hd || r.mac));
   }
 

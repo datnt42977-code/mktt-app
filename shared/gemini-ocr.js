@@ -77,6 +77,7 @@ QUY TẮC BẮT BUỘC:
 8b. dia_chi = ĐỊA CHỈ của khách (số nhà, đường, phường, quận/huyện, tỉnh/TP) nếu có, chép đúng đủ như ghi; không có để rỗng. Không đưa địa chỉ vào cong_trinh. Viết tắt TTT ở cột thanh toán nghĩa là "Thanh Toán Trước", TTS nghĩa là "Thanh Toán Sau".
 8c. moc = NGÀY ÁP DỤNG GIÁ (mốc giá) của dòng nếu bảng có cột ngày ở cuối (VD 01/09, 15/10, 01/12), chép đúng như ghi; không có để rỗng. Một khách có NHIỀU dòng giá theo ngày thì mỗi dòng 1 phần tử, lặp lại đủ kh, mst, dia_chi, tt.
 9. Cột tên nhân viên kinh doanh (VD "MR Đạt", "MR Đạt CN") KHÔNG phải tên khách — bỏ qua.
+9b. kh chép ĐỦ từng chữ nhìn thấy trong ô tên (kể cả tiền tố CN, HKD, CÔNG TY và phần sau dấu gạch như "- ANH LUÂN"). Ô bị cắt mất chữ thì chép tới chữ cuối nhìn thấy, bỏ dấu gạch thừa ở cuối, không tự đoán phần bị che.
 10. Giá của dòng nào lấy ĐÚNG trên dòng đó (dò ngang theo hàng), đọc kỹ từng chữ số — các dòng giá gần giống nhau (1705000 / 1685000) rất dễ nhầm.
 11. so_dong = đếm TRƯỚC tổng số dòng khách nhìn thấy (kể cả dòng không có giá). rows PHẢI có đủ từng ấy dòng, theo đúng thứ tự từ trên xuống — không được bỏ sót dòng nào.
 12. TUYỆT ĐỐI không bịa, không tự tính. Không chắc thì để chuỗi rỗng.`
@@ -295,7 +296,7 @@ QUY TẮC BẮT BUỘC:
 
   // Gọi 1 model, tự parse JSON. Ném lỗi có .transient / .fatal để loop xử lý.
   // input = { imgB64?, mime?, text? } — cho phép ảnh, text, hoặc CẢ HAI cùng lúc.
-  async function callOnce(model, key, prompt, schema, input, think, extSignal) {
+  async function callOnce(model, key, prompt, schema, input, think, extSignal, timeoutMs) {
     const parts = [{ text: prompt + '\nNGÀY HÔM NAY: ' + todayStr() }];
     if (input.text && input.text.trim())
       parts.push({ text: 'NỘI DUNG KHÁCH GỬI (text):\n' + input.text.trim() });
@@ -306,7 +307,8 @@ QUY TẮC BẮT BUỘC:
     if (think) gc.thinkingConfig = { thinkingLevel: think };
     const body = { contents: [{ parts }], generationConfig: gc };
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), CALL_TIMEOUT_MS);
+    const tmo = timeoutMs || CALL_TIMEOUT_MS;
+    const timer = setTimeout(() => ctl.abort(), tmo);
     if (extSignal) { if (extSignal.aborted) ctl.abort(); else extSignal.addEventListener('abort', () => ctl.abort()); }
     let r, j;
     try {
@@ -316,7 +318,7 @@ QUY TẮC BẮT BUỘC:
       });
       j = await r.json();
     } catch (err) {
-      const e = new Error(err && err.name === 'AbortError' ? 'Quá ' + (CALL_TIMEOUT_MS / 1000) + 's không phản hồi' : ('Mất mạng? ' + (err.message || err)));
+      const e = new Error(err && err.name === 'AbortError' ? 'Quá ' + (tmo / 1000) + 's không phản hồi' : ('Mất mạng? ' + (err.message || err)));
       e.transient = true;
       throw e;
     } finally { clearTimeout(timer); }
@@ -338,8 +340,8 @@ QUY TẮC BẮT BUỘC:
 
   // 1 model (tự gọi lại không kèm thinkingConfig nếu model không nhận mức thinking đó).
   async function callModel(m, key, prompt, schema, input, signal) {
-    try { return await callOnce(m.name, key, prompt, schema, input, m.think, signal); }
-    catch (e) { if (!e.badThink) throw e; return await callOnce(m.name, key, prompt, schema, input, null, signal); }
+    try { return await callOnce(m.name, key, prompt, schema, input, m.think, signal, m.timeout); }
+    catch (e) { if (!e.badThink) throw e; return await callOnce(m.name, key, prompt, schema, input, null, signal, m.timeout); }
   }
 
   // "Đua" các model: chạy model 1; lỗi → bật NGAY model kế; quá HEDGE_MS chưa xong → bật thêm model kế chạy song song.
@@ -399,6 +401,75 @@ QUY TẮC BẮT BUỘC:
       await sleep(1500);
       return await raceModels(key, prompt, schema, input, onProgress, module);
     }
+  }
+
+
+  // ---------- ĐỌC KỸ (23/12/2026, anh Đạt: "đọc chậm lại nhưng đầy đủ thông tin") ----------
+  // Danh sách khách + giá: đọc 2 lần bằng 2 model khác nhau (nghĩ kỹ hơn), so từng ô.
+  // Khớp hết → lấy. Lệch → đọc lần 3, ô nào 2/3 lần giống nhau thì lấy; ô vẫn lệch đánh dấu _nghi để anh kiểm.
+  const CAREFUL = { pttkh_list: true };
+  // Đo 23/12/2026 (ảnh Excel 2 dòng): flash-latest medium 6s, flash-lite 2s, flash-latest low 3s đều đúng hết; 3.6-flash hôm đó 25–30s.
+  const CAREFUL_MODELS = [
+    { name: 'gemini-flash-latest', think: 'medium', timeout: 45000 },
+    { name: 'gemini-flash-lite-latest', think: 'low', timeout: 30000 },
+    { name: 'gemini-3.6-flash', think: 'low', timeout: 60000 },
+    { name: 'gemini-flash-latest', think: 'low', timeout: 45000 }
+  ];
+  const CMP_FIELDS = ['kh', 'mst', 'dia_chi', 'mac', 'cn', 'hd', 'gc', 'tt', 'moc'];
+  const normCell = (f, v) => {
+    const s = String(v == null ? '' : v).trim();
+    if (f === 'cn' || f === 'hd' || f === 'mst' || f === 'gc' && /^[\d.,\s]+$/.test(s)) return s.replace(/[^\dA-Za-z-]/g, '').replace(/^0+(?=\d{9})/, '');
+    return s.normalize('NFC').replace(/\s+/g, ' ').toUpperCase();
+  };
+  const rowsOf = (r) => (r && Array.isArray(r.rows)) ? r.rows.filter((x) => String(x.kh || '').trim() || x.cn || x.hd) : [];
+  function sameRead(a, b) {
+    const A = rowsOf(a), B = rowsOf(b);
+    if (A.length !== B.length) return false;
+    return A.every((x, i) => CMP_FIELDS.every((f) => normCell(f, x[f]) === normCell(f, B[i][f])));
+  }
+  function voteReads(reads) {
+    // số dòng: lấy số dòng nhiều phiếu bầu nhất (hoà → nhiều dòng hơn, đỡ sót)
+    const cnt = {}; reads.forEach((r) => { const n = rowsOf(r).length; cnt[n] = (cnt[n] || 0) + 1; });
+    const n = +Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x] || y - x)[0];
+    const pool = reads.filter((r) => rowsOf(r).length === n);
+    const base = pool[0];
+    const rows = rowsOf(base).map((row, i) => {
+      const out = Object.assign({}, row), nghi = [];
+      CMP_FIELDS.forEach((f) => {
+        const vals = pool.map((r) => rowsOf(r)[i][f]);
+        const tally = {}; vals.forEach((v) => { const k = normCell(f, v); (tally[k] = tally[k] || []).push(v); });
+        const best = Object.values(tally).sort((x, y) => y.length - x.length)[0];
+        // tên/địa chỉ: các lần đọc lệch nhau → lấy bản DÀI nhất (đủ chữ hơn)
+        if ((f === 'kh' || f === 'dia_chi') && best.length < pool.length) out[f] = vals.slice().sort((x, y) => String(y || '').length - String(x || '').length)[0];
+        else out[f] = best[0];
+        if (best.length * 2 <= pool.length && f !== 'kh' && f !== 'dia_chi') nghi.push(f);   // không có đa số → anh kiểm
+      });
+      if (nghi.length) out._nghi = nghi;
+      return out;
+    });
+    return Object.assign({}, base, { rows, so_dong: Math.max(n, parseInt(base.so_dong, 10) || 0), _reads: reads.length });
+  }
+  async function carefulRead(key, prompt, schema, input, onProgress, module) {
+    const t0 = Date.now();
+    let msg = '⏳ Đọc kỹ: 2 lần độc lập để đối chiếu từng ô';
+    const tick = () => onProgress && onProgress(msg + ' (' + Math.floor((Date.now() - t0) / 1000) + 's)');
+    const iv = setInterval(tick, 1000); tick();
+    const one = (m) => { const t1 = Date.now(); return callModel(m, key, prompt, schema, input).then((r) => { console.info('[đọc kỹ]', m.name, m.think, ((Date.now() - t1) / 1000).toFixed(1) + 's', 'OK'); return r; }, (e) => { console.warn('[đọc kỹ]', m.name, m.think, ((Date.now() - t1) / 1000).toFixed(1) + 's', e && e.message); return null; }); };
+    try {
+      let reads = (await Promise.all([one(CAREFUL_MODELS[0]), one(CAREFUL_MODELS[1])])).filter(Boolean);
+      if (reads.length === 2 && sameRead(reads[0], reads[1]) && !VALIDATE[module]?.(reads[0])) return Object.assign({}, reads[0], { _reads: 2 });
+      msg = reads.length === 2 ? '⏳ 2 lần đọc có ô khác nhau, đọc lần 3 để chốt' : '⏳ Google chậm, đọc thêm để đối chiếu';
+      tick();
+      // lần 3 (và 4 nếu Google lỗi) chạy song song, lấy đủ để có ≥3 lần đọc
+      const more = (await Promise.all([one(CAREFUL_MODELS[2]), reads.length < 2 ? one(CAREFUL_MODELS[3]) : Promise.resolve(null)])).filter(Boolean);
+      reads = reads.concat(more);
+      if (!reads.length) return await callGemini(key, prompt, schema, input, onProgress, module);   // tất cả lỗi → đường nhanh cũ
+      if (reads.length === 1) { const r = reads[0]; rowsOf(r).forEach((x) => { x._nghi = ['cn', 'hd', 'moc']; }); return Object.assign({}, r, { _reads: 1 }); }
+      return voteReads(reads);
+    } finally { clearInterval(iv); }
+  }
+  function readAny(key, prompt, schema, input, onProgress, module) {
+    return CAREFUL[module] ? carefulRead(key, prompt, schema, input, onProgress, module) : callGemini(key, prompt, schema, input, onProgress, module);
   }
 
   // ---------- Key setup dialog ----------
@@ -564,7 +635,7 @@ QUY TẮC BẮT BUỘC:
           const { data, mime } = await (imgPromise || compressImage(currentFile));
           input.imgB64 = data; input.mime = mime;
         }
-        const result = await callGemini(key, PROMPTS[module], SCHEMAS[module], input, (t) => { msg = t.replace(/\.+$/, ''); tick(); }, module);
+        const result = await readAny(key, PROMPTS[module], SCHEMAS[module], input, (t) => { msg = t.replace(/\.+$/, ''); tick(); }, module);
         clearInterval(iv);
         setStatus('✅ Đọc xong sau ' + ((Date.now() - t0) / 1000).toFixed(1) + 's — đã điền vào form', 'ok');
         try { onResult(result, input); } catch (err) { console.error(err); }
@@ -602,7 +673,7 @@ QUY TẮC BẮT BUỘC:
   // đọc lại 1 input (ảnh/text) bằng module khác, không mở hộp thoại (VD nút lớn Phiếu KH thấy nhiều khách → đọc danh sách)
   async function read(module, input, onProgress) {
     const key = getKey(); if (!key) throw new Error('Chưa có API key');
-    return callGemini(key, PROMPTS[module], SCHEMAS[module], input, onProgress, module);
+    return readAny(key, PROMPTS[module], SCHEMAS[module], input, onProgress, module);
   }
 
   window.MkttOCR = { mount, open, openKeyDialog, read };

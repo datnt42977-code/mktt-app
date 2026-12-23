@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Phiếu KH">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=97">
+<link rel="stylesheet" href="styles.css?v=98">
 </head>
 <body>
 
@@ -150,6 +150,7 @@
     <label class="checkbox"><input type="checkbox" id="f-kyten"> ✍️ Chèn chữ ký NV Kinh doanh lên phiếu (bỏ tick = để trống ký sống)</label>
   </fieldset>
 
+  <div id="pdf-bulk-warn" class="pdf-bulk-warn" hidden></div>
   <button type="button" id="btn-pdf" class="btn-primary">⬇️ Tải PDF gửi khách</button>
   <p class="pdf-hint">Bấm nút xanh để tải PDF sạch. ĐỪNG dùng “In qua trình duyệt” — Safari sẽ chèn URL ở cuối trang.</p>
 </form>
@@ -174,9 +175,9 @@
 </details>
 
 <script src="../vendor/html2pdf.bundle.min.js"></script>
-<script src="../shared/gemini-ocr.js?v=97"></script>
-<script src="bulk-parse.js?v=97"></script>
-<script src="app.js?v=97"></script>
+<script src="../shared/gemini-ocr.js?v=98"></script>
+<script src="bulk-parse.js?v=98"></script>
+<script src="app.js?v=98"></script>
 <script>
   window.addEventListener('load', () => {
     if (!window.MkttOCR) return;
