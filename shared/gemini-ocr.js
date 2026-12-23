@@ -57,8 +57,10 @@ QUY TẮC BẮT BUỘC:
 3. dia_chi = địa chỉ đầy đủ của khách/công ty.
 4. mst = mã số thuế (chỉ chữ số, bỏ khoảng trắng/dấu gạch).
 5. nguoi_dd = người đại diện pháp luật (giám đốc / chủ hộ) nếu có.
-6. nguoi_lh = người liên hệ trực tiếp và/hoặc số điện thoại liên hệ.
+6. nguoi_lh = người liên hệ trực tiếp và/hoặc số điện thoại liên hệ CỦA KHÁCH. Cột tên nhân viên kinh doanh bên bán (VD "MR Đạt", "MR Đạt CN", "Ms Linh") KHÔNG phải người liên hệ — bỏ qua.
 7. so_khach = số khách/công ty KHÁC NHAU xuất hiện. Nếu là bảng/danh sách nhiều khách (VD bảng Excel nhiều dòng) thì đếm đủ số dòng khách; các trường còn lại lấy theo khách ĐẦU TIÊN.
+7b. so_dong = số DÒNG của bảng/danh sách (mỗi dòng giá tính 1, kể cả khi cùng 1 khách lặp lại nhiều dòng với giá/ngày khác nhau). Không phải bảng thì 1.
+7c. co_gia = true nếu ảnh/text có ĐƠN GIÁ bê tông (số tiền kiểu 1.780.000), ngược lại false.
 8. TUYỆT ĐỐI không bịa. Không chắc thì để chuỗi rỗng.`,
 
     pttkh_list: `Bạn đọc DANH SÁCH KHÁCH HÀNG kèm ĐƠN GIÁ BÊ TÔNG từ ảnh chụp (bảng Excel, sổ tay viết tay, tin nhắn Zalo, giấy in) và/hoặc text, để làm Phiếu thông tin khách hàng cho từng khách.
@@ -68,7 +70,7 @@ QUY TẮC BẮT BUỘC:
 2. kh = tên khách hàng / công ty đúng như ghi (viết HOA). Một khách có nhiều mác thì mỗi mác 1 phần tử, lặp lại kh.
 3. cong_trinh = tên/địa chỉ công trình nếu có, không có để rỗng.
 4. mac = mác bê tông nếu có (VD M250, M300, M250 R28 S10), không có để rỗng.
-5. cn = ĐƠN GIÁ CÔNG NỢ (VNĐ/m³), hd = ĐƠN GIÁ XUẤT HOÁ ĐƠN (VNĐ/m³). Bỏ dấu chấm/phẩy ngăn nghìn, chỉ giữ chữ số đúng như ghi: 1.250.000 thành 1250000, 1.320 thành 1320, 1tr2 thành 1200000. Bảng có 2 cột giá: cột đầu là công nợ, cột sau là xuất hoá đơn (trừ khi tiêu đề ghi khác). Chỉ có 1 cột giá thì đưa vào cn.
+5. cn = ĐƠN GIÁ CÔNG NỢ (VNĐ/m³), hd = ĐƠN GIÁ XUẤT HOÁ ĐƠN (VNĐ/m³). Bỏ dấu chấm/phẩy ngăn nghìn, chỉ giữ chữ số đúng như ghi: 1.250.000 thành 1250000, 1.320 thành 1320, 1tr2 thành 1200000. Bảng có 2 cột giá: cột đầu là công nợ, cột sau là xuất hoá đơn (trừ khi tiêu đề ghi khác). Chỉ có 1 cột giá thì đưa vào cn. Bảng có thêm 1 cột số nhỏ ngay sau 2 cột giá (VD 125.000, 140.000 = chênh lệch/gửi giá) thì cột đó KHÔNG phải giá — chép vào gc.
 6. gc = ghi chú của dòng đó nếu có (VD "Thu VAT 25%", "gửi giá 50k"), không có để rỗng.
 7. mst = MÃ SỐ THUẾ của khách nếu có (cột số 9-14 chữ số, có thể kèm hậu tố như -XNBB), chép đúng như ghi; không có để rỗng.
 8. tt = HÌNH THỨC THANH TOÁN của dòng nếu có (VD "THANH TOÁN TRƯỚC", "THANH TOÁN SAU KHI CẤP", "CÔNG NỢ 30 NGÀY"), chép đúng như ghi; không có để rỗng.
@@ -128,7 +130,9 @@ QUY TẮC BẮT BUỘC:
         mst: { type: 'STRING' },
         nguoi_dd: { type: 'STRING' },
         nguoi_lh: { type: 'STRING' },
-        so_khach: { type: 'INTEGER', description: 'Số khách/công ty KHÁC NHAU trong ảnh/text (bảng danh sách nhiều dòng khách thì đếm hết)' }
+        so_khach: { type: 'INTEGER', description: 'Số khách/công ty KHÁC NHAU trong ảnh/text (bảng danh sách nhiều dòng khách thì đếm hết)' },
+        so_dong: { type: 'INTEGER', description: 'Số dòng của bảng (mỗi dòng giá tính 1, cùng khách lặp lại vẫn đếm); không phải bảng thì 1' },
+        co_gia: { type: 'BOOLEAN', description: 'Ảnh/text có đơn giá bê tông không' }
       },
       required: ['kh', 'so_khach']
     },

@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Phiếu KH">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=96">
+<link rel="stylesheet" href="styles.css?v=97">
 </head>
 <body>
 
@@ -174,9 +174,9 @@
 </details>
 
 <script src="../vendor/html2pdf.bundle.min.js"></script>
-<script src="../shared/gemini-ocr.js?v=96"></script>
-<script src="bulk-parse.js?v=96"></script>
-<script src="app.js?v=96"></script>
+<script src="../shared/gemini-ocr.js?v=97"></script>
+<script src="bulk-parse.js?v=97"></script>
+<script src="app.js?v=97"></script>
 <script>
   window.addEventListener('load', () => {
     if (!window.MkttOCR) return;
@@ -186,11 +186,16 @@
       onResult(d, input) {
         if (!d) return;
         // ảnh là danh sách nhiều khách → chuyển qua bảng Nhập nhiều khách, không điền 1 phiếu
-        if ((parseInt(d.so_khach, 10) || 0) >= 2 && window.__pttkhBulkRead) { window.__pttkhBulkRead(input, d.so_khach); return; }
+        // 23/12/2026: bảng 2 dòng giá CÙNG 1 khách (khác mốc ngày) bị so_khach=1 → điền 1 phiếu, mất giá. Có giá hoặc ≥2 dòng → đọc vào bảng nhiều khách (đọc đủ giá, mốc, MST).
+        const nKh = parseInt(d.so_khach, 10) || 0, nDong = parseInt(d.so_dong, 10) || 0;
+        if ((nKh >= 2 || nDong >= 2 || d.co_gia === true) && window.__pttkhBulkRead) { window.__pttkhBulkRead(input, Math.max(nKh, nDong) || ''); return; }
         const set = (id, val, up) => { if (val) { const e = document.getElementById(id); if (e) { e.value = up ? String(val).toUpperCase() : String(val); } } };
+        // khách mới khác khách đang mở → xoá giá cũ trong bảng đơn giá (giá đó của khách trước)
+        if (d.kh && window.__pttkhNewCustomer) window.__pttkhNewCustomer(String(d.kh).toUpperCase());
         set('f-kh', d.kh, true);
         set('f-dia_chi', d.dia_chi);
-        set('f-mst', d.mst);
+        let mst = String(d.mst || '').replace(/[\s.]/g, ''); if (/^\d{9}(-|$)/.test(mst)) mst = '0' + mst;   // Excel mất số 0 đầu MST
+        set('f-mst', mst);
         set('f-nguoi_dd', d.nguoi_dd);
         set('f-nguoi_lh', d.nguoi_lh);
         if (window.__pttkhSync) window.__pttkhSync();

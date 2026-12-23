@@ -574,6 +574,12 @@
     } catch (e) { bulkMsg('❌ Đọc danh sách lỗi: ' + (e.message || e) + '. Anh bấm “📷 Chụp / chọn ảnh” trong mục này để thử lại.', true); }
     finally { bulkReading = false; }
   };
+  // Đọc ảnh 1 khách: khách khác khách đang mở thì bỏ giá cũ (tránh in nhầm giá khách trước)
+  window.__pttkhNewCustomer = (kh) => {
+    collect();
+    const cur = String(STATE.kh || '').trim().toUpperCase();
+    if (cur && cur !== String(kh).trim().toUpperCase()) { STATE.mac = blank().mac; STATE.nguoi_lh = ''; STATE.nguoi_dd = ''; STATE.ma_kh = ''; STATE.cong_trinh = ''; apply(); }
+  };
   window.__pttkhTest = { bulkGroups, makeState: (rows) => makeState(STATE, rows), docHTML };
 
   // ---------- init ----------
