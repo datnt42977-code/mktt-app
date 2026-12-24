@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Hợp Đồng Nguyên Tắc MKTT</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hợp Đồng">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="icon" href="../assets/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<a href="../index.html" class="no-print mktt-home">← MKTT App</a>
+<form id="form" class="no-print" autocomplete="off" onsubmit="return false">
+  <h1>Hợp Đồng Nguyên Tắc</h1>
+  <div class="form-actions">
+    <button type="button" id="btn-new">➕ Tạo mới</button>
+    <button type="button" id="btn-history">🕘 Lịch sử</button>
+  </div>
+  <div id="history-panel" hidden></div>
+
+  <fieldset>
+    <legend>Thông tin hợp đồng</legend>
+    <div class="two-col">
+      <label>Ngày ký <input type="text" id="f-date" inputmode="numeric" placeholder="dd/mm/yyyy" maxlength="10"></label>
+      <label>Viết tắt Bên B <input type="text" id="f-abbr" class="upper" maxlength="12" placeholder="TPT"></label>
+    </div>
+    <label>Số hợp đồng
+      <span class="inline-row">
+        <input type="text" id="f-no" maxlength="60" placeholder="1412.2026/HDNT/MKTT-TPT">
+        <button type="button" id="btn-no-auto" class="mini" title="Tự đặt số theo ngày ký + viết tắt">Tự</button>
+      </span>
+    </label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Bên Mua (Bên B)</legend>
+    <label>Tên công ty <input type="text" id="f-b-name" class="upper" maxlength="250" placeholder="CÔNG TY TNHH ..."></label>
+    <div class="two-col">
+      <label>Xưng danh
+        <select id="f-b-title"><option>Ông</option><option>Bà</option></select>
+      </label>
+      <label>Chức vụ <input type="text" id="f-b-role" maxlength="60" value="Giám đốc"></label>
+    </div>
+    <label>Người đại diện <input type="text" id="f-b-rep" maxlength="80" placeholder="Lê Xuân Quang" autocapitalize="words"></label>
+    <label>Địa chỉ <input type="text" id="f-b-addr" maxlength="300"></label>
+    <div class="two-col">
+      <label>Mã số thuế <input type="text" id="f-b-tax" inputmode="numeric" maxlength="20"></label>
+      <label>Tài khoản số <input type="text" id="f-b-acc" inputmode="numeric" maxlength="30"></label>
+    </div>
+    <label>Mở tại ngân hàng <input type="text" id="f-b-bank" maxlength="150" placeholder="(để trống nếu chưa có)"></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Dự án & giao hàng</legend>
+    <label>Dự án <input type="text" id="f-project" class="upper" maxlength="300"></label>
+    <label>Địa điểm dự án <input type="text" id="f-site" maxlength="300"></label>
+    <label>Khu vực giao hàng <input type="text" id="f-area" maxlength="200" value="khu vực Long An cũ"></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Thanh toán</legend>
+    <label>Hình thức <input type="text" id="f-pay" maxlength="100" value="Chuyển khoản"></label>
+    <label>Thời hạn <input type="text" id="f-term" maxlength="200" value="Thỏa thuận trong báo giá đi kèm."></label>
+  </fieldset>
+
+  <details class="opts">
+    <summary>Đại diện Bên A (MKTT)</summary>
+    <div class="two-col">
+      <label>Người đại diện <input type="text" id="f-a-rep" value="Lê Thanh Tâm"></label>
+      <label>Chức vụ <input type="text" id="f-a-role" value="Phó Tổng giám đốc"></label>
+    </div>
+    <label>Giấy uỷ quyền <input type="text" id="f-a-auth" value="Theo giấy Uỷ quyền số: 1505/GUQ-MKTT/2025, ký ngày 15/05/2025"></label>
+  </details>
+
+  <div class="hint">Bản PDF/Word là bản in sống: không chữ ký, không mộc.</div>
+</form>
+
+<div id="preview-wrap">
+  <div id="quote" class="doc"></div>
+</div>
+
+<div class="bottom-bar no-print">
+  <button type="button" id="btn-word">📝 Word</button>
+  <button type="button" id="btn-pdf">⬇️ PDF</button>
+  <button type="button" id="btn-share" class="primary">📤 Gửi Zalo</button>
+</div>
+
+<script src="../vendor/html2pdf.bundle.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

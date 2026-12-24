@@ -1,5 +1,5 @@
 // MKTT App service worker — cache launcher + module Báo Giá + ĐNTT + Phiếu KH (offline).
-const VERSION = 'v101'
+const VERSION = 'v102'
 const CACHE = 'mktt-app-' + VERSION;
 
 const ASSETS = [
@@ -54,6 +54,11 @@ const ASSETS = [
   'pttkh-xm/app.js',
   'pttkh-xm/assets/icon-192.png',
   'pttkh-xm/assets/apple-touch-icon.png',
+
+  // Module Hợp Đồng Nguyên Tắc
+  'hopdong/index.html',
+  'hopdong/styles.css',
+  'hopdong/app.js',
 
   // Shared
   'shared/gemini-ocr.js',
