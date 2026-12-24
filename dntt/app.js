@@ -801,7 +801,7 @@
         backgroundColor: '#ffffff',
         scrollX: 0,
         scrollY: 0,
-        windowWidth: q.scrollWidth,
+        windowWidth: Math.max(window.innerWidth, q.scrollWidth), // điện thoại: = khổ A4; máy tính: PHẢI = bề rộng cửa sổ thật (như Báo giá): html2pdf căn giữa theo cửa sổ, khác là PDF lệch mất chữ trên máy tính
         windowHeight: q.scrollHeight,
       },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true },
